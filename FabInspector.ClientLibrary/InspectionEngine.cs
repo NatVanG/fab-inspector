@@ -553,6 +553,7 @@ namespace FabInspector.ClientLibrary
             switch (extension)
             {
                 case ".pbip":
+                    targetItemTypes.Add("report");
                     targetItemTypes.Add("report_deprecated");
                     break;
                 case ".json":

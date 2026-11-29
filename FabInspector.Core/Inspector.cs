@@ -118,7 +118,7 @@ namespace FabInspector.Core
                         switch (fileExtension)
                         {
                             case ".pbip":
-                                //LEGACY: if _fabricItemPath is a pbip file, assume we want to test a report's metadata
+                                RunRulesByItemType(testResults, rules, "report", fileSystemPath);
                                 RunRulesByItemType(testResults, rules, "report_deprecated", fileSystemPath);
                                 break;
                             case ".json":

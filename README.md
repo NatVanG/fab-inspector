@@ -15,17 +15,18 @@ Meet Ric, the Fab Inspector.
 
 ## Note
 
-This is a community project and is not supported by Microsoft.
+This is a community project that is not supported by Microsoft.
 
-Power BI report testing supports enhanced metadata format (PBIR). PBIX files are not currently supported; use PBIP or `{my-report}.Report` folders.
+Please note that when testing Power BI reports, Fab Inspector can only read the enhanced report metadata format (PBIR), not the PBIR-legacy format. Use PBIP or `{my-report}.Report` folders as input, not PBIX files.
 
 ## What It Does
 
 Fab Inspector validates Fabric artifacts with declarative JSON rules. You can run the same rules:
 
-- Locally against checked-out item definitions
+- Locally against checked-out Fabric item definitions
+  - *To test Power BI reports, use PBIP or `{my-report}.Report` folders. For other Fabric items, use the standard folder structure with a `.platform` file and artifact definitions.*
 - In CI/CD pipelines (ADO or GitHub log formats)
-- Against published Fabric workspace items with authentication
+- Against published Fabric workspace items with authentication 
 
 Beyond artifact structure, Fab Inspector can also inspect:
 

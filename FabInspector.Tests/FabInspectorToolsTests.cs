@@ -116,6 +116,65 @@ public class FabInspectorToolsTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InspectAndDiscoverRules_Pbip_IncludesModernAndDeprecatedReportRules(bool hasPlatformFile)
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "fab-inspector-tests", Guid.NewGuid().ToString("N"));
+        var itemDir = Path.Combine(tempDir, "Reports", "Sales.Report");
+        Directory.CreateDirectory(itemDir);
+
+        try
+        {
+            var pbipPath = Path.Combine(tempDir, "Project.pbip");
+            File.WriteAllText(pbipPath, """{"artifacts":[{"report":{"path":"Reports/Sales.Report"}}]}""", Encoding.UTF8);
+            File.WriteAllText(Path.Combine(itemDir, "report.json"), """{"marker":"referenced report"}""", Encoding.UTF8);
+            File.WriteAllText(Path.Combine(tempDir, "report.json"), """{"marker":"wrong report"}""", Encoding.UTF8);
+            if (hasPlatformFile)
+            {
+                File.WriteAllText(Path.Combine(itemDir, ".platform"), """{"metadata":{"type":"Report","displayName":"Sales"}}""", Encoding.UTF8);
+            }
+
+            var rulesPath = Path.Combine(tempDir, "pbip-rules.json");
+            File.WriteAllText(rulesPath, """
+{
+  "rules": [
+    { "name": "Modern Report", "itemType": "Report", "part": "Report", "test": [ { "==": [ { "var": "marker" }, "referenced report" ] }, true ] },
+    { "name": "Legacy Report", "itemType": "report_deprecated", "part": "Report", "test": [ { "==": [ { "var": "marker" }, "referenced report" ] }, true ] },
+    { "name": "Other Type", "itemType": "json", "test": [true, true] },
+    { "name": "No Item Type", "itemType": "none", "test": [true, true] }
+  ]
+}
+""", Encoding.UTF8);
+
+            var sut = CreateSut();
+            var json = await sut.Inspect(fabricItem: pbipPath, rules: rulesPath, verbose: true, authMethod: "local");
+            var testRun = JsonSerializer.Deserialize<TestRun>(json);
+
+            Assert.That(testRun, Is.Not.Null);
+            var results = testRun!.Results.ToList();
+            Assert.That(results.Select(result => result.RuleName),
+                Is.EquivalentTo(new[] { "Modern Report", "Legacy Report", "No Item Type" }));
+            Assert.That(results.All(result => result.Pass), Is.True);
+            foreach (var result in results.Where(result => result.RuleName != "No Item Type"))
+            {
+                Assert.That(result.ItemPath?.Replace('\\', '/'), Is.EqualTo("/Reports/Sales.Report/report.json"));
+            }
+
+            var discoveryJson = await sut.DiscoverRules(fabricItem: pbipPath, rules: rulesPath, authMethod: "local");
+            var discovered = JsonSerializer.Deserialize<DiscoverRulesResponse>(discoveryJson);
+
+            Assert.That(discovered, Is.Not.Null);
+            Assert.That(discovered!.TargetItemTypes, Is.EquivalentTo(new[] { "report", "report_deprecated", "none" }));
+            Assert.That(discovered.Rules.Select(rule => rule.Name),
+                Is.EquivalentTo(new[] { "Modern Report", "Legacy Report", "No Item Type" }));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, true);
+        }
+    }
+
     [Test]
     public async Task Inspect_WithoutTags_RunsAllApplicableRules()
     {
