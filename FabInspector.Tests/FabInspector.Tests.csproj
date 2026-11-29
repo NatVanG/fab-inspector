@@ -23,6 +23,9 @@
     <None Include="..\Rules\Base-rules.json" Link="Files\Base-rules.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="..\skills\fab-inspector-rules-creation\assets\**\*" Link="Files\skill-assets\%(RecursiveDir)%(Filename)%(Extension)">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

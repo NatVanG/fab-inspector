@@ -276,7 +276,8 @@ This is useful in agentic workflows where an agent is creating or editing Fabric
 
 | Parameter | Required | Description |
 |---|---|---|
-| `fabricItem` | Yes | Local path to a Fabric item/folder, or a Fabric item GUID when used with `fabricWorkspaceId`. |
+| `fabricItem` | No | Local path to a Fabric item/folder, or a Fabric item GUID when used with `fabricWorkspaceId`. |
+| `fabricItemTypes` | Conditional | List of item types for discovery without an existing item or workspace, for example `["Report", "SemanticModel"]`. |
 | `rules` | Conditional | Local rules JSON path, anonymous HTTPS `.json` URL, or OneLake DFS URL. Provide exactly one of `rules` or `rulesCatalogPath`. |
 | `rulesCatalogPath` | Conditional | Local rules catalog JSON path or OneLake DFS URL. Provide exactly one of `rules` or `rulesCatalogPath`. |
 | `tags` | No | Comma-separated tags. When supplied, rules are filtered by any matching tag (case-insensitive). If omitted or empty, all applicable rules are returned. |
