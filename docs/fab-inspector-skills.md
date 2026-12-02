@@ -88,8 +88,6 @@ fab-inspector -fabricitem "./Sales.Report" -rules "./rules.json" -formats "Conso
 
 For connected authoring, discover applicable rules for the intended item types, resolve prompt-policy conflicts, create the item using authorized Fabric tools, and inspect the actual artifact with the same rules and tag scope. See [agentic development](agentic-development.md). Check that results contain the expected rules and parts: no results do not prove compliance.
 
-## Maintenance and provenance
+## Maintenance
 
-The collection is versioned independently from the CLI: update `version` consistently in `plugin.json`, `.claude-plugin/plugin.json`, both marketplace manifests, and `apm.yml` when releasing skills. Review skill guidance against the CLI/MCP version it describes; a newer `main` branch can differ from an installed release. Run `python3 scripts/check_skills.py` and the relevant .NET tests before release. Verify installs and updates with the current target clients before publishing.
-
-The skills adapt material from the MIT-licensed [Fab Inspector test harness](https://github.com/NatVanG/fab-inspector-test-harness/tree/f651610a319d09d8710ef0549ab52bb1b32a7dc8/.ai-assets/skills) by Nat Van Gulck. Each skill includes the applicable MIT notice. Harness schemas were not ported as authoritative schemas; review against the engine before adopting them.
+See [Skills and plugin releases](releasing.md#skills-and-plugin-releases) for versioning, manifest synchronization, and release validation.
