@@ -218,7 +218,7 @@ jobs:
         body: |
           Legacy artifacts (PBIRInspectorCLI): win-x64-CLI.zip, linux-x64-CLI.zip, osx-x64-CLI.zip, osx-arm64-CLI.zip.
           New artifacts (fab-inspector): win-x64-FabInspCLI.zip, linux-x64-FabInspCLI.zip, osx-x64-FabInspCLI.zip, osx-arm64-FabInspCLI.zip.
-          Requires the .NET 10.0 runtime (not included): https://dotnet.microsoft.com/download/dotnet/10.0
+          Requires the .NET 10.0 runtime or later, such as .NET 11 (not included): https://dotnet.microsoft.com/download/dotnet
         files: |
           win-x64-CLI.zip
           linux-x64-CLI.zip

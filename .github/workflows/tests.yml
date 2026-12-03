@@ -94,11 +94,62 @@ jobs:
       with:
         fetch-depth: 0
 
+    # The .NET 11 SDK is selected (global.json rolls forward to the latest
+    # major), which multi-targets the test project to net10.0 and net11.0.
+    # Both runtimes are installed so the suite runs on each.
+    - name: Install .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          10.0.x
+          11.0.x
+
+    # Execute all unit tests in the solution (once per target framework)
+    - name: Execute unit tests
+      run: dotnet test
+
+  cli-runs-on-net11-only:
+
+    # Publishes the CLI exactly as the release does (framework-dependent,
+    # net10.0) and runs a real inspection in a container that only has the
+    # .NET 11 runtime, proving RollForward=Major lets it start without .NET 10.
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
     - name: Install .NET
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: 10.0.x
 
-    # Execute all unit tests in the solution
-    - name: Execute unit tests
-      run: dotnet test
+    - name: Publish CLI (framework-dependent, net10.0)
+      run: |
+        dotnet publish FabInspector.CLI/FabInspector.CLI.csproj \
+          -c Release \
+          -r linux-x64 \
+          --self-contained false \
+          -p:PublishSingleFile=true \
+          -p:PublishTrimmed=false \
+          -p:IncludeNativeLibrariesForSelfExtract=false \
+          -o ./build/linux-x64
+
+    - name: Run inspection on .NET 11 runtime only
+      run: |
+        docker run --rm \
+          -v "$PWD:/work" -w /work \
+          -e DOTNET_ROOT=/usr/share/dotnet \
+          mcr.microsoft.com/dotnet/runtime:11.0 \
+          bash -euo pipefail -c '
+            echo "Installed runtimes:"
+            dotnet --list-runtimes
+            if dotnet --list-runtimes | grep -q "Microsoft.NETCore.App 10\."; then
+              echo "::error::.NET 10 runtime unexpectedly present; this check would prove nothing."
+              exit 1
+            fi
+            ./build/linux-x64/fab-inspector \
+              -fabricitem "FabInspector.Tests/Files/pbip/Base-rules-passes.Report" \
+              -rules "Rules/Base-rules.json" \
+              -formats GitHub
+          '
