@@ -10,6 +10,27 @@ namespace FabInspector.Tests;
 [NonParallelizable]
 public class FabInspectorToolsTests
 {
+    [TestCase("pass", true)]
+    [TestCase("fail", false)]
+    public async Task PackagedSkillExample_ExecutesExpectedRule(string fixture, bool expectedPass)
+    {
+        var assets = Path.Combine(TestContext.CurrentContext.TestDirectory, "Files", "skill-assets");
+        var rules = Path.Combine(assets, "copyjob-rule.json");
+        var sut = CreateSut();
+
+        var discoveryJson = await sut.DiscoverRules(fabricItemTypes: ["CopyJob"], rules: rules);
+        var discovery = JsonSerializer.Deserialize<DiscoverRulesResponse>(discoveryJson);
+        Assert.That(discovery!.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_COPYJOB_JOBMODE"));
+
+        var inspectionJson = await sut.Inspect(
+            fabricItem: Path.Combine(assets, fixture),
+            rules: rules,
+            verbose: true);
+        var inspection = JsonSerializer.Deserialize<TestRun>(inspectionJson);
+        var result = inspection!.Results.Single(result => result.RuleId == "CHECK_COPYJOB_JOBMODE");
+        Assert.That(result.Pass, Is.EqualTo(expectedPass));
+    }
+
     [Test]
     public void Inspect_Throws_WhenRulesInputsAreMissing()
     {

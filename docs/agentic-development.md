@@ -2,6 +2,8 @@
 
 Fab Inspector supports the Microsoft Fabric agentic development flow by making team rules available before item creation and executing those rules after creation. A development agent can use these guardrails alongside the Fabric-skills plugin or other Fabric development capabilities.
 
+The optional [Fab Inspector Skills](fab-inspector-skills.md) collection supplies reusable agent instructions for this workflow; the MCP server and other integrations are installed separately.
+
 **The development agent must orchestrate the workflow.** The CLI provides rule discovery and inspection through MCP; it does not create Fabric items, interpret the user's intent, decide how to resolve contradictions, or automatically trigger corrective iterations. Using a plugin alone does not establish this workflow: the agent needs access to the MCP server and instructions to use it.
 
 ## Responsibilities

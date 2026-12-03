@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {
+      "id": "CHECK_COPYJOB_JOBMODE",
+      "name": "CopyJob uses Batch mode",
+      "description": "Set the CopyJob jobMode to Batch.",
+      "itemType": "CopyJob",
+      "part": "copyjob-content.json",
+      "test": [
+        { "var": "properties.jobMode" },
+        "Batch"
+      ]
+    }
+  ]
+}

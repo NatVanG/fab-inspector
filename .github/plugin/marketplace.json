@@ -1,0 +1,17 @@
+{
+  "name": "fab-inspector-collection",
+  "metadata": {
+    "description": "Reusable Fab Inspector skills for Fabric development."
+  },
+  "owner": {
+    "name": "Nat Van Gulck"
+  },
+  "plugins": [
+    {
+      "name": "fab-inspector-skills",
+      "source": "./",
+      "description": "Fab Inspector inspection, rule creation, and agentic development skills.",
+      "version": "0.1.0"
+    }
+  ]
+}

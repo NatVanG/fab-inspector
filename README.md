@@ -91,6 +91,7 @@ For exact image identity in CI, pin the registry digest (`ghcr.io/natvang/fab-in
 |---|---|
 | [Intro](docs/intro.md) | Conceptual overview of Fab Inspector and why declarative JSON rules matter |
 | [Agentic Development](docs/agentic-development.md) | Rule discovery, prompt conflict handling, and agent-orchestrated inspection of Fabric items |
+| [Fab Inspector Skills](docs/fab-inspector-skills.md) | Install agent skills and configure optional integrations |
 | [Usage Scenarios](docs/usage-scenarios.md) | Common local, CI/CD, workspace, and hybrid validation patterns |
 | [GUI Reference](docs/gui-reference.md) | Cross-platform Avalonia desktop application walkthrough |
 | [CLI Reference](docs/cli-reference.md) | Full CLI parameters, auth options, and command examples |
@@ -127,7 +128,7 @@ See [Agentic Development](docs/agentic-development.md) for the workflow diagram,
 
 ## Agentic rule creation
 
-The creation of rules for Fab Inspector can feel unfamiliar, luckily an AI agent is available via this repo: https://github.com/NatVanG/fab-inspector-test-harness/blob/main/README.md. This capability is being actively developed and improved, always review AI generated output for accuracy. 
+Use [Fab Inspector Skills](docs/fab-inspector-skills.md) for inspection, rule creation, guardrail-first Fabric development, and CI/CD workflow setup. Always review and test AI-generated rules.
 
 ## CI/CD
 
