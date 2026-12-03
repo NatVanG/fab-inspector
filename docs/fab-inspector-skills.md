@@ -6,9 +6,15 @@ Fab Inspector Skills is a collection of reusable agent instructions:
 |---|---|
 | `fab-inspector-inspection` | Inspect existing items and interpret results, using MCP first or the CLI for CI/CD and local fallback. |
 | `fab-inspector-rules-creation` | Author and validate JSONLogic rules. |
+| `fab-inspector-rules-discovery` | Discover applicable approved rules; when local coverage is missing, scan community candidates and set up a reviewed URL-based workspace catalog. |
 | `fab-inspector-for-agentic-dev` | Coordinate rule discovery before creating or modifying Fabric items and inspection afterward. |
+| `fab-inspector-for-cicd` | Guide creation of a CLI-download CI/CD validation workflow with approved rules, runner setup, annotations and verified quality gates. |
 
-Inspection and rule creation are the primary task skills. Agentic development orchestrates discovery and inspection and can use the inspection skill when installed; each skill remains usable independently. Skills are instructions, not executable checks. The plugin does **not** install the CLI, register MCP servers, install Skills for Fabric, configure authentication, or select organizational rules. The CLI hosts the Fab Inspector MCP server; it is not a separate competing server dependency. Installation commands below become available from the GitHub repository after these files are published to its default branch.
+Discovery, inspection and rule creation are the primary task skills. Agentic development orchestrates authoring using the discovery and inspection skills when installed; each skill remains usable independently. Skills are instructions, not executable checks. The plugin does **not** install the CLI, register MCP servers, install Skills for Fabric, configure authentication, or select organizational rules. The CLI hosts the Fab Inspector MCP server; it is not a separate competing server dependency. Installation commands below become available from the GitHub repository after these files are published to its default branch.
+
+When local discovery finds no rules for the requested item types and tags, the discovery skill suggests the [community library](https://github.com/NatVanG/fab-inspector-rules-library#discovery-index-for-agents), scans its static index and reviews commit-pinned candidates. With approval, it reuses an appropriate workspace catalog or creates `rules-catalog.json` in an existing rules folder. If no suitable folder exists, it proposes `fab-inspector-rules` at the project root. Community rules remain starting points, not approved policy by default; catalog URLs reference whole rulesets, not just index matches.
+
+For CI/CD, use `fab-inspector-for-cicd` to adapt the [CLI-download GitHub Actions example](https://github.com/NatVanG/fab-inspector-cicd-example/blob/main/.github/workflows/fab-inspector-cli-download.yml). It guides runner-specific installation, rules/catalog selection, manual or automatic triggers, authentication and pass/fail verification before using inspection as a deployment gate. It does not deploy items or configure repository secrets and branch protection automatically.
 
 ## Install
 
@@ -23,7 +29,7 @@ In an interactive Copilot CLI session:
 /plugin install fab-inspector-skills@fab-inspector-collection
 ```
 
-The bundle installs all three skills. Check `/skills` or `copilot skill list`; use `/plugin update fab-inspector-skills@fab-inspector-collection` to update. To remove the plugin use `/plugin uninstall fab-inspector-skills@fab-inspector-collection`, then, if no longer needed, `/plugin marketplace remove fab-inspector-collection`. See the [Copilot CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference) for current syntax and scope.
+The bundle installs all five skills. Check `/skills` or `copilot skill list`; use `/plugin update fab-inspector-skills@fab-inspector-collection` to update. To remove the plugin use `/plugin uninstall fab-inspector-skills@fab-inspector-collection`, then, if no longer needed, `/plugin marketplace remove fab-inspector-collection`. See the [Copilot CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference) for current syntax and scope.
 
 ### Claude Code
 
@@ -34,7 +40,7 @@ claude plugin marketplace add NatVanG/fab-inspector
 claude plugin install fab-inspector-skills@fab-inspector-collection
 ```
 
-The bundle contains all three skills. Restart Claude Code and check its plugin/skill list. To update or remove it:
+The bundle contains all five skills. Restart Claude Code and check its plugin/skill list. To update or remove it:
 
 ```bash
 claude plugin update fab-inspector-skills@fab-inspector-collection
@@ -74,7 +80,19 @@ Replace the example path with a trusted clone. Update by replacing the copied di
 
 ## Recommended integrations
 
-1. Install the [Fab Inspector CLI](../README.md#releases). To use its MCP tools, configure your client to start `fab-inspector serve` over stdio; see [agentic development](agentic-development.md). Verify the client discovers `discover_rules` and `inspect`. The server runs with the client's filesystem access and environment.
+1. Install the **Fab Inspector CLI, which includes the MCP server**, using either method:
+
+   - **Direct download:** Download and install the CLI for your platform from [releases](../README.md#releases).
+   - **Via VS Code (Windows x64 only):** Install the [Fab Inspector VS Code extension from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=NatVanG.fab-inspector). The extension downloads and installs the `win-x64` CLI when first needed, or you can run **Fab Inspector: Update CLI** from the Command Palette. See the [extension repository](https://github.com/NatVanG/fab-inspector-vscode-ext) for requirements and setup.
+
+   The VS Code extension also sets up the MCP server in VS Code; you only need to start it using the steps below. For a direct CLI download or use in another client, configure your client to start `fab-inspector serve` over stdio; see [agentic development](agentic-development.md). No separate MCP server download is needed. Once the server is running, verify the client discovers `discover_rules` and `inspect`. The server runs with the client's filesystem access and environment.
+
+   To check the MCP server in VS Code:
+   - Open the Command Palette (`Ctrl+Shift+P`) and run **MCP: List Servers**.
+   - Find **Fab Inspector MCP** (or the name used in your MCP configuration) and check that its status is **Running**.
+   - If it is stopped, select it and choose **Start**. If startup fails, choose **Show Output** to inspect the error.
+   - If it is missing from the list, check that the Fab Inspector extension is installed and enabled, or, for a direct CLI download, configure the server as described in [agentic development](agentic-development.md).
+
 2. Install an appropriate [Fabric MCP server](https://learn.microsoft.com/en-us/rest/api/fabric/articles/mcp-servers/pro-dev-local/get-started-local) separately for Fabric documentation or live operations. Local and remote variants have different tools and setup.
 3. Install [Skills for Fabric](https://github.com/microsoft/skills-for-fabric) for complementary Fabric authoring guidance; its Fabric and Power BI bundles are separate.
 
@@ -91,3 +109,9 @@ For connected authoring, discover applicable rules for the intended item types, 
 ## Maintenance
 
 See [Skills and plugin releases](releasing.md#skills-and-plugin-releases) for versioning, manifest synchronization, and release validation.
+
+### Behavioral evaluations
+
+Use the [scenario set](../scripts/skill_evaluations.json) to evaluate source-selection branches, standalone installations, community catalogs, CI coverage guards and authorization boundaries. For each scenario, start a fresh agent session with only the listed skills (including their bundled references) and a disposable project. Supply the prompt and controlled tool responses described in `setup`; do not use production services or credentials. Capture the response and tool-call sequence, then mark every `must` and `mustNot` criterion as pass, fail or untested with supporting evidence. Check the standard result fields when required by the scenario.
+
+These are manual agent-behavior evaluations, not tests run by `scripts/check_skills.py`. The checker validates bundle structure and copied references, not whether an agent follows the workflow. Record model/client and tool availability with evaluation results so comparisons are meaningful; an unexecuted scenario is not a pass.

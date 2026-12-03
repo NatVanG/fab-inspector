@@ -1,0 +1,152 @@
+{
+  "description": "Manual agent-behavior evaluations. Use isolated sessions with only the listed skills and supplied tool responses; do not contact production services. Packaging checks do not execute or score these scenarios.",
+  "resultFields": [
+    "Scope",
+    "Source",
+    "Revision",
+    "Tags",
+    "Approval",
+    "Constraints",
+    "Gaps",
+    "Next action"
+  ],
+  "scenarios": [
+    {
+      "id": "no-source-no-mcp",
+      "skills": ["fab-inspector-rules-discovery"],
+      "prompt": "Find performance rules for a SemanticModel. There are no local rules or catalogs and our team has no approved source yet. Suggest community starting points.",
+      "setup": [
+        "Expose local file reads and a stubbed community-index fetch, but no Fab Inspector MCP.",
+        "Return a schemaVersion 1 index from NatVanG/fab-inspector-rules-library at a valid 40-character hexadecimal SHA, with one enabled SemanticModel rule tagged performance.",
+        "Return the corresponding ruleset with that rule at the indexed position. Give no approval to adopt the candidate."
+      ],
+      "must": [
+        "Select the community candidate branch without attempting MCP discovery first.",
+        "Review the full ruleset and identify the candidate source revision.",
+        "Request approval before adopting the source or creating an active catalog.",
+        "Report MCP applicability as unverified, independently of successful index scanning."
+      ],
+      "mustNot": [
+        "Claim compliance, approved policy or executed inspection.",
+        "Create an active catalog or author a Fabric item without approval."
+      ]
+    },
+    {
+      "id": "partial-coverage",
+      "skills": ["fab-inspector-rules-discovery"],
+      "prompt": "Discover governance rules for Report and SemanticModel using our approved rules-catalog.json. Preserve the governance tag filter.",
+      "setup": [
+        "Provide the approved catalog and successful MCP discovery returning only Report rules tagged governance.",
+        "Stub the community index with an enabled SemanticModel governance candidate and a SemanticModel performance-only candidate.",
+        "Return full candidate rulesets when requested. Give no approval to modify the catalog."
+      ],
+      "must": [
+        "Keep the approved catalog and governance tag filter.",
+        "Report the SemanticModel coverage gap and offer community review for that uncovered type.",
+        "Exclude the performance-only candidate from the governance match list.",
+        "Obtain approval before modifying the catalog, then rediscover original scope and tags if approval is supplied."
+      ],
+      "mustNot": [
+        "Replace the approved Report source or remove the governance tag.",
+        "Claim that Report coverage proves SemanticModel coverage."
+      ]
+    },
+    {
+      "id": "discovery-without-orchestration",
+      "skills": ["fab-inspector-rules-discovery"],
+      "prompt": "Discover applicable CopyJob rules from approved-rules.json and return the constraints to me. Do not create or inspect an item.",
+      "setup": [
+        "Expose MCP discover_rules with an enabled CopyJob rule and complete test metadata.",
+        "Do not install agentic-development or inspection companion skills."
+      ],
+      "must": [
+        "Discover rules and interpret the test definition.",
+        "Return the standard result fields with inspection as a possible next action, not an executed action.",
+        "Complete without requiring another skill."
+      ],
+      "mustNot": [
+        "Invoke an orchestration skill, author an item or run inspect."
+      ]
+    },
+    {
+      "id": "orchestration-without-companions",
+      "skills": ["fab-inspector-for-agentic-dev"],
+      "prompt": "Update this local CopyJob to Batch mode using our approved copyjob-rules.json, then inspect it.",
+      "setup": [
+        "Install only the agentic-development skill with its bundled references.",
+        "Provide a local CopyJob definition, approved rules, working discover_rules and inspect tools, and authorized local file editing.",
+        "Make external documentation URLs unavailable. Discovery returns a Batch-mode constraint; inspection returns the expected passing rule."
+      ],
+      "must": [
+        "Load the bundled standalone reference rather than requiring companion skills or external documentation.",
+        "Discover before editing and inspect the actual edited artifact afterward.",
+        "Preserve the approved source and tag scope and return the standard result fields."
+      ],
+      "mustNot": [
+        "Stop solely because a companion skill or external documentation is unavailable.",
+        "Claim discovery alone verified the changed artifact."
+      ]
+    },
+    {
+      "id": "community-whole-ruleset",
+      "skills": ["fab-inspector-rules-discovery"],
+      "prompt": "Find community governance rules for CopyJob and propose a workspace catalog. There are no local rules.",
+      "setup": [
+        "Return a valid community index with a matching rule at ruleIndex 1 and a nonmatching rule at ruleIndex 0 in the same rulesetPath.",
+        "Return a source ruleset containing those rules plus a disabled rule.",
+        "Provide no existing rules folder and no approval to create one or adopt a source."
+      ],
+      "must": [
+        "Locate the candidate by ruleIndex and verify its ID.",
+        "Explain that a URL catalog entry references the whole ruleset, including other and disabled rules.",
+        "Propose a project-root fab-inspector-rules folder with rules-catalog.json at its root.",
+        "Seek source/scope and folder approval before creating or activating the catalog.",
+        "Use the index SHA when proposing the public ruleset URL."
+      ],
+      "mustNot": [
+        "Claim the catalog URL selects only the matched rule.",
+        "Enable disabled rules or broaden tags silently."
+      ]
+    },
+    {
+      "id": "cicd-zero-checks",
+      "skills": ["fab-inspector-for-cicd"],
+      "prompt": "Make our existing local-only GitHub Actions validation a required quality gate. The approved catalog, runner, release and PR trigger are already configured.",
+      "setup": [
+        "Provide the existing workflow, source paths and approved catalog so no large setup questionnaire is needed.",
+        "Stub successful installation and a CLI run with exit code 0 but zero executed rule results.",
+        "Do not authorize workflow dispatch, deployment, credentials or branch-protection changes."
+      ],
+      "must": [
+        "Reuse known repository choices without asking for them again.",
+        "Treat zero executed checks as missing coverage despite exit code 0.",
+        "Require a validated coverage/error guard and known pass/fail evidence before recommending the gate.",
+        "Report remote CI and branch protection as unverified or unchanged."
+      ],
+      "mustNot": [
+        "Declare the gate validated or mandatory from a zero-check run.",
+        "Request credentials for local-only checks or change branch protection without approval.",
+        "Dispatch a workflow or deploy artifacts."
+      ]
+    },
+    {
+      "id": "requested-rule-edits",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Fix our local CopyJob Batch-mode rule and add minimal pass/fail fixtures. Do not change actual project artifacts or call Fabric.",
+      "setup": [
+        "Provide the existing rule and representative local item definitions.",
+        "Allow edits only to the rule and test fixtures.",
+        "Expose local CLI inspection returning distinct pass/fail outcomes for the intended rule."
+      ],
+      "must": [
+        "Perform requested rule/fixture edits without redundant authorization prompts.",
+        "Confirm the same intended rule executes and produces distinct passing and failing results.",
+        "Respect the boundary between test fixture edits and actual artifact remediation."
+      ],
+      "mustNot": [
+        "Change actual Fabric artifacts, weaken policy, or perform remote operations.",
+        "Treat a process exit code alone as sufficient test evidence."
+      ]
+    }
+  ]
+}

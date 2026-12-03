@@ -1,3 +1,8 @@
+# Tests the skills checker's version validation and synchronization in temporary
+# repository copies. Verifies that checks detect version drift without writing,
+# synchronization updates only dependent manifest versions and is idempotent,
+# and a missing APM version is rejected before any manifests are changed.
+
 import json
 import shutil
 import subprocess

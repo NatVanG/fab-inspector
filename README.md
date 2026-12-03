@@ -128,7 +128,7 @@ See [Agentic Development](docs/agentic-development.md) for the workflow diagram,
 
 ## Agentic rule creation
 
-Use [Fab Inspector Skills](docs/fab-inspector-skills.md) for inspection, rule creation, and guardrail-first Fabric development. Always review and test AI-generated rules.
+Use [Fab Inspector Skills](docs/fab-inspector-skills.md) for inspection, rule creation, guardrail-first Fabric development, and CI/CD workflow setup. Always review and test AI-generated rules.
 
 ## CI/CD
 

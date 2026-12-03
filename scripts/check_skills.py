@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Validate the expected skills, plugin manifests, matching versions, and absence
+# of bundled MCP registration. Check each skill's metadata, license, JSON files,
+# and local Markdown links, then repeat those checks on a temporary standalone
+# copy to ensure its references are self-contained and portable.
+# With --sync-versions, update dependent manifests from plugin.json first.
+# This checks bundle consistency, not agent behavior or scenario outcomes.
 """Check the skills bundle, optionally synchronizing versions from plugin.json."""
 
 import argparse
@@ -15,7 +21,9 @@ SKILLS = ROOT / "skills"
 NAMES = {
     "fab-inspector-inspection",
     "fab-inspector-rules-creation",
+    "fab-inspector-rules-discovery",
     "fab-inspector-for-agentic-dev",
+    "fab-inspector-for-cicd",
 }
 
 
