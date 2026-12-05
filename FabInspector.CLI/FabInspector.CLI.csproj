@@ -3,6 +3,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Prefer the .NET 10 runtime, but fall back to the next installed major
+         version (e.g. .NET 11) when .NET 10 is not present. -->
+    <RollForward>Major</RollForward>
     <AssemblyName>fab-inspector</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
