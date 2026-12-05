@@ -1,4 +1,6 @@
 name: FabInspector Tests
+permissions:
+  contents: read
 
 on:
   push:
