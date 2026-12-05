@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Support for anonymous HTTPS `.json` rules files and catalog ruleset URLs, with URL validation, a strict 10 MB payload limit, bounded redirects, download timeouts, and progress messages. Local and authenticated OneLake loading remain unchanged.
+- The framework-dependent CLI now runs on the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0) when .NET 10 is not installed (`RollForward=Major`). It still targets .NET 10 (LTS) and prefers the .NET 10 runtime when present.
 
 ### Changed
 - Updated CLI, MCP, and GUI guidance for public HTTPS rules sources; the Avalonia UI no longer selects base rules by default.
+- CI now runs the test suite on both .NET 10 and .NET 11, and checks that the published CLI runs a real inspection in a container that has only the .NET 11 runtime.
+- `global.json` now rolls forward to the newest installed SDK (`latestMajor`, minimum 10.0.100), so the .NET 11 SDK is used when available. With the .NET 11 SDK the test project also targets `net11.0`; with only the .NET 10 SDK it builds `net10.0` as before.
 
 ### Fixed
 - Preserved the Community Library browser session when switching Avalonia UI tabs.

@@ -361,7 +361,7 @@ public class SuiteRunner
     /// <returns></returns>
     public static IEnumerable<TestCaseData> JsonLogicSuite()
     {
-        string PBIPFilePath = @"Files\pbip\Inventory Sample.pbip";
+        string PBIPFilePath = @"Files\pbip\Inventory sample.pbip";
         var testsPath = ResolveTestPath(@"Files\JsonLogicTests.json");
 
         return Task.Run(async () =>
@@ -466,70 +466,50 @@ public class SuiteRunner
 
     public static IEnumerable<TestCaseData> Suite(string PBIPFilePath, string RulesFilePath)
     {
-        try
-        {
-            PBIPFilePath = ResolveTestPath(PBIPFilePath);
-            RulesFilePath = ResolveTestPath(RulesFilePath);
+        PBIPFilePath = ResolveTestPath(PBIPFilePath);
+        RulesFilePath = ResolveTestPath(RulesFilePath);
 
-            var sp = InitServiceProvider();
-            var registries = sp.GetRequiredService<IEnumerable<JsonLogicOperatorRegistry>>();
-            var fileSystem = new FabricLocalFileSystem(PBIPFilePath);
-            var rules = JsonUtils.DeserialiseFromPath<InspectionRules>(RulesFilePath);
-            if (rules == null)
-            {
-                Console.WriteLine("Rules file could not be loaded.");
-                return Enumerable.Empty<TestCaseData>();
-            }
-            Inspector insp = new Inspector(rules, registries, fileSystem);
-
-            var testResults = insp.Inspect();
-
-            return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
-        }
-        catch (ArgumentNullException e)
+        var sp = InitServiceProvider();
+        var registries = sp.GetRequiredService<IEnumerable<JsonLogicOperatorRegistry>>();
+        var fileSystem = new FabricLocalFileSystem(PBIPFilePath);
+        var rules = JsonUtils.DeserialiseFromPath<InspectionRules>(RulesFilePath);
+        if (rules == null)
         {
-            Console.WriteLine(e.Message);
-        }
-        catch (ArgumentException e)
-        {
-            Console.WriteLine(e.Message);
-        }
-        catch (PBIRInspectorException e)
-        {
-            Console.WriteLine(e.Message);
+            throw new InvalidDataException($"Rules file could not be loaded: {RulesFilePath}");
         }
 
-        return Enumerable.Empty<TestCaseData>();
+        Inspector insp = new Inspector(rules, registries, fileSystem);
+        var testResults = insp.Inspect();
+
+        return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
     }
 
     public static IEnumerable<TestCaseData> Suite(string PBIPFilePath, InspectionRules inspectionRules)
     {
-        try
-        {
-            PBIPFilePath = ResolveTestPath(PBIPFilePath);
+        PBIPFilePath = ResolveTestPath(PBIPFilePath);
 
-            var sp = InitServiceProvider();
-            var registries = sp.GetRequiredService<IEnumerable<JsonLogicOperatorRegistry>>();
-            var fileSystem = new FabricLocalFileSystem(PBIPFilePath);
-            Inspector insp = new Inspector(inspectionRules, registries, fileSystem);
+        var sp = InitServiceProvider();
+        var registries = sp.GetRequiredService<IEnumerable<JsonLogicOperatorRegistry>>();
+        var fileSystem = new FabricLocalFileSystem(PBIPFilePath);
+        Inspector insp = new Inspector(inspectionRules, registries, fileSystem);
+        var testResults = insp.Inspect();
 
-            var testResults = insp.Inspect();
+        return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
+    }
 
-            return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
-        }
-        catch (ArgumentNullException e)
-        {
-            Console.WriteLine(e.Message);
-        }
-        catch (ArgumentException e)
-        {
-            Console.WriteLine(e.Message);
-        }
-        catch (PBIRInspectorException e)
-        {
-            Console.WriteLine(e.Message);
-        }
+    [Test]
+    public void Suite_InvalidPbipPath_ThrowsInsteadOfReturningNoTestCases()
+    {
+        var invalidPath = @"Files\pbip\missing-fixture.pbip";
+        var rules = JsonUtils.DeserialiseFromPath<InspectionRules>(ResolveTestPath(@"Files\Base-rules.json"))!;
 
-        return Enumerable.Empty<TestCaseData>();
+        Assert.Throws<PBIRInspectorException>(() =>
+        {
+            Suite(invalidPath, @"Files\Base-rules.json").ToArray();
+        });
+        Assert.Throws<PBIRInspectorException>(() =>
+        {
+            Suite(invalidPath, rules).ToArray();
+        });
     }
 }
