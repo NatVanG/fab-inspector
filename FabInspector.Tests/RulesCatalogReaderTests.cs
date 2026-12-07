@@ -68,7 +68,7 @@ namespace FabInspector.Tests
 
                 var reader = new RulesCatalogReader(null);
 
-                var ex = Assert.ThrowsAsync<PBIRInspectorException>(async () => await reader.ReadResolvedRuleSetsAsync(catalogPath));
+                var ex = Assert.ThrowsAsync<FabInspectorException>(async () => await reader.ReadResolvedRuleSetsAsync(catalogPath));
                 Assert.That(ex!.Message.Contains("has an invalid type"));
             }
             finally

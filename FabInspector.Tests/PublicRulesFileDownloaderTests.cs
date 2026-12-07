@@ -50,7 +50,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok());
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+            var ex = Assert.ThrowsAsync<FabInspectorException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(url, client: client); });
             Assert.That(handler.Requests, Is.Empty);
             Assert.That(ex!.Message, Does.Not.Contain("secret"));
@@ -90,7 +90,7 @@ namespace FabInspector.Tests
             {
                 File.WriteAllText(catalogPath,
                     """{"ruleSets":[{"name":"Web","type":"url","path":"https://rules.example/rules.json?token=secret"}]}""");
-                var ex = Assert.ThrowsAsync<PBIRInspectorException>(async () =>
+                var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
                     await new RulesCatalogReader(null, webClient: client).ReadResolvedRuleSetsAsync(catalogPath));
                 Assert.That(handler.Requests, Is.Empty);
                 Assert.That(ex!.Message, Does.Not.Contain("secret"));
@@ -125,7 +125,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok());
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(async () =>
+            var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
                 await RulesFileLoader.DeserialiseRulesFromPathAsync(
                     "https://onelake.dfs.fabric.microsoft.com/workspace/lakehouse/Files/rules.json", null, webClient: client));
             Assert.That(ex!.Message, Does.Contain("OneLake"));
@@ -142,7 +142,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => new HttpResponseMessage(status));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+            var ex = Assert.ThrowsAsync<FabInspectorException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
             Assert.That(ex!.Message, Does.Contain($"HTTP {(int)status}"));
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
@@ -159,7 +159,7 @@ namespace FabInspector.Tests
                 return response;
             });
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+            var ex = Assert.ThrowsAsync<FabInspectorException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
             Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
@@ -184,7 +184,7 @@ namespace FabInspector.Tests
             }
             else
             {
-                var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+                var ex = Assert.ThrowsAsync<FabInspectorException>(
                     async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
                 Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
             }
@@ -200,7 +200,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Redirect(target));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+            var ex = Assert.ThrowsAsync<FabInspectorException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
             Assert.That(ex!.Message, Does.Not.Contain("secret"));
@@ -213,7 +213,7 @@ namespace FabInspector.Tests
             var count = 0;
             using var handler = new StubHandler(_ => Redirect(loop ? RulesUrl : $"https://rules.example/{++count}.json"));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+            var ex = Assert.ThrowsAsync<FabInspectorException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
             Assert.That(ex!.Message, Does.Contain(loop ? "loop" : "redirect limit"));
             Assert.That(handler.Requests.Count, Is.EqualTo(loop ? 1 : 6));
@@ -237,7 +237,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok("not JSON"));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<PBIRInspectorException>(async () =>
+            var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
                 await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl + "#secret", null, webClient: client));
             Assert.That(ex!.Message, Does.Contain("Could not deserialise"));
             Assert.That(ex.Message, Does.Not.Contain("secret"));
@@ -282,7 +282,7 @@ namespace FabInspector.Tests
                 }
                 else
                 {
-                    var ex = Assert.ThrowsAsync<PBIRInspectorException>(
+                    var ex = Assert.ThrowsAsync<FabInspectorException>(
                         async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
                     Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
                 }

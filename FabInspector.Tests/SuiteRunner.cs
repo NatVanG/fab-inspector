@@ -503,11 +503,11 @@ public class SuiteRunner
         var invalidPath = @"Files\pbip\missing-fixture.pbip";
         var rules = JsonUtils.DeserialiseFromPath<InspectionRules>(ResolveTestPath(@"Files\Base-rules.json"))!;
 
-        Assert.Throws<PBIRInspectorException>(() =>
+        Assert.Throws<FabInspectorException>(() =>
         {
             Suite(invalidPath, @"Files\Base-rules.json").ToArray();
         });
-        Assert.Throws<PBIRInspectorException>(() =>
+        Assert.Throws<FabInspectorException>(() =>
         {
             Suite(invalidPath, rules).ToArray();
         });
