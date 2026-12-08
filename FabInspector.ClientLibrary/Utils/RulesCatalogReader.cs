@@ -21,13 +21,13 @@ namespace FabInspector.ClientLibrary.Utils
         {
             if (string.IsNullOrWhiteSpace(catalogPath))
             {
-                throw new PBIRInspectorException("Rules catalog path cannot be empty.");
+                throw new FabInspectorException("Rules catalog path cannot be empty.");
             }
 
             var catalog = await ReadCatalogAsync(catalogPath).ConfigureAwait(false);
             if (catalog == null || catalog.RuleSets == null || catalog.RuleSets.Count == 0)
             {
-                throw new PBIRInspectorException($"No ruleset references were found within rules catalog at '{catalogPath}'.");
+                throw new FabInspectorException($"No ruleset references were found within rules catalog at '{catalogPath}'.");
             }
 
             var resolvedRuleSets = new List<ResolvedRuleSet>();
@@ -35,12 +35,12 @@ namespace FabInspector.ClientLibrary.Utils
             {
                 if (string.IsNullOrWhiteSpace(reference.Name))
                 {
-                    throw new PBIRInspectorException($"Rules catalog '{catalogPath}' contains a ruleset with no name.");
+                    throw new FabInspectorException($"Rules catalog '{catalogPath}' contains a ruleset with no name.");
                 }
 
                 if (string.IsNullOrWhiteSpace(reference.Path))
                 {
-                    throw new PBIRInspectorException($"Ruleset '{reference.Name}' in catalog '{catalogPath}' has an empty path.");
+                    throw new FabInspectorException($"Ruleset '{reference.Name}' in catalog '{catalogPath}' has an empty path.");
                 }
 
                 if (reference.Disabled)
@@ -57,14 +57,14 @@ namespace FabInspector.ClientLibrary.Utils
                 }
                 catch (InvalidOperationException ex)
                 {
-                    throw new PBIRInspectorException($"Ruleset '{reference.Name}' in catalog '{catalogPath}' has an invalid type.", ex);
+                    throw new FabInspectorException($"Ruleset '{reference.Name}' in catalog '{catalogPath}' has an invalid type.", ex);
                 }
 
                 var resolvedPath = ResolveRuleSetPath(catalogPath, reference);
                 var rules = await ReadRulesFromReferenceAsync(type, resolvedPath).ConfigureAwait(false);
                 if (rules == null || rules.Rules == null || rules.Rules.Count == 0)
                 {
-                    throw new PBIRInspectorException($"No rule definitions were found in ruleset '{reference.Name}' at '{PublicRulesFileDownloader.DisplayPath(resolvedPath)}'.");
+                    throw new FabInspectorException($"No rule definitions were found in ruleset '{reference.Name}' at '{PublicRulesFileDownloader.DisplayPath(resolvedPath)}'.");
                 }
 
                 resolvedRuleSets.Add(new ResolvedRuleSet
@@ -77,7 +77,7 @@ namespace FabInspector.ClientLibrary.Utils
 
             if (resolvedRuleSets.Count == 0)
             {
-                throw new PBIRInspectorException($"All rulesets in catalog '{catalogPath}' are disabled or invalid.");
+                throw new FabInspectorException($"All rulesets in catalog '{catalogPath}' are disabled or invalid.");
             }
 
             return resolvedRuleSets;
@@ -106,19 +106,19 @@ namespace FabInspector.ClientLibrary.Utils
             }
             catch (FileNotFoundException ex)
             {
-                throw new PBIRInspectorException($"Rules catalog path '{catalogPath}' was not found.", ex);
+                throw new FabInspectorException($"Rules catalog path '{catalogPath}' was not found.", ex);
             }
             catch (JsonException ex)
             {
-                throw new PBIRInspectorException($"Could not deserialize rules catalog at '{catalogPath}'. Check the JSON format.", ex);
+                throw new FabInspectorException($"Could not deserialize rules catalog at '{catalogPath}'. Check the JSON format.", ex);
             }
             catch (InvalidOperationException ex) when (OneLakeRulesFileDownloader.IsOneLakeDfsUrl(catalogPath))
             {
-                throw new PBIRInspectorException($"Could not load rules catalog from OneLake URL '{catalogPath}'.", ex);
+                throw new FabInspectorException($"Could not load rules catalog from OneLake URL '{catalogPath}'.", ex);
             }
             catch (InvalidOperationException ex)
             {
-                throw new PBIRInspectorException($"Rules catalog at '{catalogPath}' contains an invalid ruleset definition.", ex);
+                throw new FabInspectorException($"Rules catalog at '{catalogPath}' contains an invalid ruleset definition.", ex);
             }
         }
 
@@ -136,7 +136,7 @@ namespace FabInspector.ClientLibrary.Utils
         {
             if (_tokenProvider == null)
             {
-                throw new PBIRInspectorException(
+                throw new FabInspectorException(
                     $"OneLake ruleset URL '{resolvedPath}' requires authentication. Use -authmethod interactive, azurecli, clientsecret, certificate, federatedtoken, or managedidentity.");
             }
 
@@ -157,7 +157,7 @@ namespace FabInspector.ClientLibrary.Utils
             }
             catch (JsonException ex)
             {
-                throw new PBIRInspectorException($"Could not deserialize ruleset at '{PublicRulesFileDownloader.DisplayPath(resolvedPath)}'. Check the JSON format.", ex);
+                throw new FabInspectorException($"Could not deserialize ruleset at '{PublicRulesFileDownloader.DisplayPath(resolvedPath)}'. Check the JSON format.", ex);
             }
         }
 
@@ -177,7 +177,7 @@ namespace FabInspector.ClientLibrary.Utils
                     return CombineOneLakePath(catalogPath, rawPath);
                 }
 
-                throw new PBIRInspectorException($"Ruleset '{reference.Name}' is marked as OneLake but path '{rawPath}' is not a valid OneLake DFS URL.");
+                throw new FabInspectorException($"Ruleset '{reference.Name}' is marked as OneLake but path '{rawPath}' is not a valid OneLake DFS URL.");
             }
 
             if (reference.Type == "url")
@@ -197,7 +197,7 @@ namespace FabInspector.ClientLibrary.Utils
 
             if (OneLakeRulesFileDownloader.IsOneLakeDfsUrl(catalogPath))
             {
-                throw new PBIRInspectorException($"Ruleset '{reference.Name}' uses a relative local path '{rawPath}', but the catalog is hosted on OneLake. Use absolute paths or OneLake URLs for remote catalogs.");
+                throw new FabInspectorException($"Ruleset '{reference.Name}' uses a relative local path '{rawPath}', but the catalog is hosted on OneLake. Use absolute paths or OneLake URLs for remote catalogs.");
             }
 
             var catalogDirectory = Path.GetDirectoryName(catalogPath) ?? string.Empty;

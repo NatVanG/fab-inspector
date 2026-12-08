@@ -125,13 +125,13 @@ namespace FabInspector.Core
                                 RunRulesByItemType(testResults, rules, "json", fileSystemPath);
                                 break;
                             default:
-                                throw new PBIRInspectorException(string.Format("Unsupported file itemType \"{0}\" for path \"{1}\".", fileExtension, fileSystemPath));
+                                throw new FabInspectorException(string.Format("Unsupported file itemType \"{0}\" for path \"{1}\".", fileExtension, fileSystemPath));
                         }
 
                     }
                     else
                     {
-                        throw new PBIRInspectorException(string.Format("File or folder with path \"{0}\" not found. Running rules that don't pertain to any item type i.e. rules with itemType property set to \"{1}\".", fileSystemPath, "none"));
+                        throw new FabInspectorException(string.Format("File or folder with path \"{0}\" not found. Running rules that don't pertain to any item type i.e. rules with itemType property set to \"{1}\".", fileSystemPath, "none"));
                     }
                 }
                 RunRulesByItemType(testResults, rules, "none", fileSystemPath);
@@ -396,7 +396,7 @@ namespace FabInspector.Core
                         }
                     }
                 }
-                catch (PBIRInspectorException e)
+                catch (FabInspectorException e)
                 {
                     testResults.Add(new TestResult { RuleId = rule.Id, RuleName = rule.Name, LogType = MessageTypeEnum.Error, RuleDescription = rule.Description, RuleItemType = rule.ItemType, Tags = rule.Tags, Pass = false, Message = e.Message, Expected = rule.Test.Expected, Actual = null });
                     continue;
@@ -472,7 +472,7 @@ namespace FabInspector.Core
                                 {
                                     if (rule.PathErrorWhenNoMatch)
                                     {
-                                        throw new PBIRInspectorException(string.Format("Rule \"{0}\" - Could not evaluate json pointer \"{1}\".", rule.Name, value));
+                                        throw new FabInspectorException(string.Format("Rule \"{0}\" - Could not evaluate json pointer \"{1}\".", rule.Name, value));
                                     }
                                     else
                                     {
@@ -485,7 +485,7 @@ namespace FabInspector.Core
                             {
                                 if (rule.PathErrorWhenNoMatch)
                                 {
-                                    throw new PBIRInspectorException(string.Format("Rule \"{0}\" - Pointer parse exception for value \"{1}\".", rule.Name, value));
+                                    throw new FabInspectorException(string.Format("Rule \"{0}\" - Pointer parse exception for value \"{1}\".", rule.Name, value));
                                 }
                                 else
                                 {
@@ -514,7 +514,7 @@ namespace FabInspector.Core
             }
             catch (System.Text.Json.JsonException e)
             {
-                throw new PBIRInspectorException("JsonException", e);
+                throw new FabInspectorException("JsonException", e);
             }
 
             return newdata;

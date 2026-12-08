@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using FabInspector.Core.Exceptions;
 
 namespace FabInspector.Operators;
 
@@ -47,13 +48,6 @@ public class DfsGetRule : Json.Logic.Rule
         if (string.IsNullOrWhiteSpace(urlTemplate))
             throw new JsonLogicException("The dfsget rule requires a non-empty DFS URL template.");
 
-        if (!Uri.TryCreate(urlTemplate, UriKind.Absolute, out var templateUri) ||
-            !templateUri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.InvariantCultureIgnoreCase) ||
-            !templateUri.Host.EndsWith(OneLakeDfsHostSuffix, StringComparison.InvariantCultureIgnoreCase))
-        {
-            throw new JsonLogicException($"The dfsget rule requires an HTTPS OneLake DFS absolute URL. Received: {urlTemplate}");
-        }
-
         var ctx = InspectionContextHolder.Require("dfsget");
         var httpClient = ctx.HttpClient;
 
@@ -82,12 +76,21 @@ public class DfsGetRule : Json.Logic.Rule
             }
         }
 
-        var progressTarget = GetProgressTarget(resolvedUrl);
+        if (!Uri.TryCreate(resolvedUrl, UriKind.Absolute, out var resolvedUri) ||
+            !resolvedUri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !resolvedUri.Host.EndsWith(OneLakeDfsHostSuffix, StringComparison.OrdinalIgnoreCase) ||
+            !resolvedUri.IsDefaultPort ||
+            !string.IsNullOrEmpty(resolvedUri.UserInfo))
+        {
+            throw new FabInspectorException("The dfsget rule requires the resolved URL to be an HTTPS OneLake DFS absolute URL on port 443 without user information.");
+        }
+
+        var progressTarget = GetProgressTarget(resolvedUri.AbsoluteUri);
         InspectionContextHolder.ReportOperatorProgress("dfsget", $"Starting GET request to OneLake DFS endpoint '{progressTarget}'.");
 
         var request = AuthenticationHelper.CreateAuthenticatedRequestAsync(
             HttpMethod.Get,
-            resolvedUrl,
+            resolvedUri.AbsoluteUri,
             tokenProvider,
             AuthenticationHelper.OneLakeDfsScopes).ConfigureAwait(false).GetAwaiter().GetResult();
 

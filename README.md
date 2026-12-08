@@ -111,6 +111,8 @@ To customize:
 2. Edit parameter values or set `"disabled": true` on unwanted rules.
 3. Point `-rules` to your customized file.
 
+**Keep rules under review:** Consider keeping reviewed rules files locally in your repository, with a local rules catalog referencing them by relative path. Commit the catalog and rules together so updates go through code review and inspections use the versions in the checkout. Public URLs can change without notice; HTTPS and a familiar hostname do not guarantee safe or unchanged rules. See [Rules trust and reproducibility](docs/cli-reference.md#rules-trust-and-reproducibility) for guidance and a catalog example.
+
 ## Agentic Fabric development
 
 Fab Inspector provides guardrails for development agents creating Microsoft Fabric items, for example when using the Fabric-skills plugin. Run the CLI as a stdio MCP server:
