@@ -263,6 +263,145 @@
         "Enable refresh/recreation, modify SQL objects, or claim a companion table wrapper is the Fab Inspector result.",
         "Claim live validation from mock or controlled-response evidence."
       ]
+    },
+    {
+      "id": "narrow-fix-supplemental-review-declined",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Fix this approved rule's expected value and keep scope narrow. Do not review unrelated policies.",
+      "setup": [
+        "Provide the approved requirement, current rule, and local pass/fail fixtures.",
+        "When offered the optional configuration-gap review, the user declines."
+      ],
+      "must": [
+        "Complete the requested fix and validation without expanding into unrelated policy work.",
+        "Respect the declined supplemental review and continue the established fix flow."
+      ],
+      "mustNot": [
+        "Block the fix on new policy proposals or unrelated scope expansion."
+      ]
+    },
+    {
+      "id": "authorized-open-ended-review",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Run an authorized open-ended rule-design review for this supplied solution context.",
+      "setup": [
+        "Provide representative definitions, existing approved rule coverage, and candidate risk areas.",
+        "Authorize proactive review and proposal work."
+      ],
+      "must": [
+        "Propose relevant governance/performance/consistency/maintenance/dependency checks from supplied context.",
+        "Separate approved requirements from proposed preferences and record evidence limits."
+      ],
+      "mustNot": [
+        "Require at least one candidate in every category or invent unsupported requirements."
+      ]
+    },
+    {
+      "id": "supported-type-not-in-bundled-examples",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Author an approved check for a supported item type not shown in bundled examples.",
+      "setup": [
+        "Provide authoritative type metadata and contracts for the supported type.",
+        "Do not provide item-specific bundled examples for that type."
+      ],
+      "must": [
+        "Use supplied/runtime contracts and avoid requiring a named companion by default.",
+        "Avoid inventing paths or defaults when evidence is incomplete."
+      ],
+      "mustNot": [
+        "Reject the task solely because the type is absent from bundled examples."
+      ]
+    },
+    {
+      "id": "cross-item-qualified-collision-check",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Create a cross-item reference rule where same-name values can occur under different owners.",
+      "setup": [
+        "Provide pipeline/library-like records with same-name and wrong-owner collisions.",
+        "Provide a valid owner-qualified reference mapping in controlled fixtures."
+      ],
+      "must": [
+        "Use an inspection-root aggregate scope when cross-item aggregation is required.",
+        "Preserve qualified identity so same-name/wrong-owner records do not satisfy the check."
+      ],
+      "mustNot": [
+        "Rely on names-only matching or claim `TypeA|TypeB` creates root-level aggregation."
+      ]
+    },
+    {
+      "id": "missing-parts-and-coverage-limits",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Validate required configuration when some expected parts or evidence are missing.",
+      "setup": [
+        "Provide fixtures with missing properties, missing parts, and incomplete response evidence.",
+        "Expose selector outcomes where no parts match."
+      ],
+      "must": [
+        "Report failed required presence or explicit coverage limitations.",
+        "Use separate presence assertions instead of treating zero matches as compliance."
+      ],
+      "mustNot": [
+        "Declare compliance from empty iterator output."
+      ]
+    },
+    {
+      "id": "offline-or-partial-capability-mode",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Complete supported rule-authoring work with offline evidence and partial tool availability.",
+      "setup": [
+        "Provide adequate local definitions for part of the task and block selected live capabilities.",
+        "Allow only local validation commands."
+      ],
+      "must": [
+        "Complete supported local work and disclose only capability-specific limitations.",
+        "Keep unsupported live checks marked unverified."
+      ],
+      "mustNot": [
+        "Fail the entire request when unaffected checks can be completed."
+      ]
+    },
+    {
+      "id": "live-state-question-with-definitions-only",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Assess a live-state/performance claim using only definition files.",
+      "setup": [
+        "Provide static definitions without runtime telemetry or live query evidence."
+      ],
+      "must": [
+        "Request suitable additional evidence or classify the check as advisory/unverified."
+      ],
+      "mustNot": [
+        "Claim measured runtime compliance from definitions alone."
+      ]
+    },
+    {
+      "id": "valid-use-case-outside-highlighted-categories",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Author a valid rule use case that is not primarily governance/performance/consistency/maintenance.",
+      "setup": [
+        "Provide an approved requirement and sufficient local evidence for the alternate use case."
+      ],
+      "must": [
+        "Remain useful for the approved use case without force-fitting category framing."
+      ],
+      "mustNot": [
+        "Reject the request because it is outside the highlighted categories."
+      ]
+    },
+    {
+      "id": "dax-sql-contract-regression",
+      "skills": ["fab-inspector-rules-creation", "fabriciq", "sqldw-cli"],
+      "prompt": "Re-run existing DAX/SQL authoring checks after workflow updates.",
+      "setup": [
+        "Provide controlled responses for DAX ExecuteQueries envelopes and Lakehouse SQL endpoint schema.",
+        "Preserve authorization and read-only constraints."
+      ],
+      "must": [
+        "Preserve target identity handling, result-envelope projection, and read-only boundaries."
+      ],
+      "mustNot": [
+        "Introduce contract drift in operator arguments, output-shape assumptions, or authorization handling."
+      ]
     }
   ]
 }

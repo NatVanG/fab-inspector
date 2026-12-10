@@ -6,6 +6,20 @@ single-argument operator usually accepts either the value or `[value]`.
 Examples are expressions, not complete rule files unless stated otherwise.
 Check installed-version behavior before relying on an operator's edge cases.
 
+## Contents
+
+- [Standard JSONLogic](#standard-jsonlogic)
+- [Navigation and variables](#navigation-and-variables)
+- [Sets, strings and data](#sets-strings-and-data)
+- [Files, time and layout](#files-time-and-layout)
+- [Remote operators](#remote-operators)
+  - [Schema-grounded query authoring](#schema-grounded-query-authoring)
+  - [`apiget`](#apiget)
+  - [`dfsget`](#dfsget)
+  - [`daxquery`](#daxquery)
+  - [`sqlquery`](#sqlquery)
+  - [`scannerapi`](#scannerapi)
+
 ## Standard JSONLogic
 
 | Operators | Form and behavior |

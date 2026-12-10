@@ -4,6 +4,18 @@ This guide and the [operator reference](operators.md) are bundled with the skill
 They cover authoring without fetching external documentation. Fabric item schemas,
 live API contracts and installed-engine differences still require verification.
 
+## Contents
+
+- [Definition grounding and companion skills](#definition-grounding-and-companion-skills)
+- [Configuration-gap review](#configuration-gap-review)
+- [Rule file and properties](#rule-file-and-properties)
+- [Scope and part selection](#scope-and-part-selection)
+- [Selectors and exposed structures](#selectors-and-exposed-structures)
+- [Tests, data mapping and expected results](#tests-data-mapping-and-expected-results)
+- [Progressive authoring examples](#progressive-authoring-examples)
+- [Output layout and provenance](#output-layout-and-provenance)
+- [Standalone validation](#standalone-validation)
+
 ## Definition grounding and companion skills
 
 Separate three questions: what the artifact contains, what Fabric permits, and
@@ -41,19 +53,17 @@ companion's assurance does not establish correctness or approval.
    exposed values, and JSONLogic. Fabric skills do not define Fab Inspector
    selectors, operator signatures, or inspection results.
 
-Use the following as routing hints, not a permanent coverage inventory:
+Use capability-based routing hints, not a fixed item-type inventory:
 
-| Target / knowledge needed | Installed capability to look for | Boundary |
+| Knowledge needed | Capability to look for at runtime | Boundary |
 |---|---|---|
-| Notebook and Lakehouse definitions/configuration | `spark-cli` | Inspect actual format and dependencies; do not run an item-writing workflow. |
-| Environment, Spark job definition, pipeline migration | `synapse-migration`, `databricks-migration`, `hdinsight-migration`, `pipeline-migration`, as applicable | Migration examples provide scoped definition knowledge, not universal defaults. |
-| Dataflow Gen2 | `dataflows-cli` | Verify its definition parts and M/destination representation. |
-| Eventhouse/KQL database, Eventstream, Event Schema Set | `eventhouse-cli`, `eventstream-cli`, `eventschemaset-cli`, respectively | Distinguish item configuration from child-table/query authoring. |
-| Azure Monitor mirrored catalogs, telemetry dashboards/Operations Agents | `azmon-mirroredcatalogs-operations-cli` | Source-specific coverage is not support for every catalog or agent scenario. |
-| Ontology, Plan, PolicySet, VariableLibrary, Activator | `ontology-cli`, `plan-cli`, `fabric-policies-cli`, `variable-library-cli`, `activator-cli`, respectively | Check supported versions and verbs; definition reads do not imply definition edits. |
-| Semantic model metadata and DAX | The advertised semantic-model-authoring skill; `fabriciq` for business-data questions | Model metadata is distinct from report layout; see [query grounding](operators.md#schema-grounded-query-authoring). |
-| Lakehouse SQL endpoint schema/T-SQL | `sqldw-cli` | Use read-only schema/query assistance, not its DDL/DML procedures. |
-| Fabric SQL database | `sqldb-cli` | SQL schema knowledge is not complete item-definition coverage. |
+| Definition/part structure for the target item | A read-oriented skill that can inspect that item's actual definition format/version | Definition reads do not imply write authorization or policy approval. |
+| Semantic model details and DAX derivation | A semantic-model metadata capability; optionally `fabriciq` for business-query drafting | Model metadata is distinct from report layout; see [query grounding](operators.md#schema-grounded-query-authoring). |
+| Lakehouse SQL endpoint schema and read-only query support | `sqldw-cli` (or equivalent read-only endpoint guidance) | Keep to schema/read checks; do not adopt DDL/DML workflows. |
+| SQL database-specific schema guidance | `sqldb-cli` (or equivalent) | SQL schema coverage is not complete item-definition coverage. |
+
+Resolve exact skill/tool names from the installed catalog in the current
+session. Do not assume a capability is installed from product naming alone.
 
 If a companion's workflow would require out-of-scope writes, do not enter it.
 Use read-only references or published contracts instead. Rule creation never
@@ -106,16 +116,20 @@ method**. Record unknowns and evidence versions explicitly. If no material
 decisions are identified, say so without inventing gaps or claiming exhaustive
 coverage.
 
-These are illustrative decisions, not default organizational policy:
+Use these generic prompts to structure bounded review discussions:
 
-| Case | Technical evidence to verify | Possible organizational decision |
+| Question | Technical evidence to verify | Output to record |
 |---|---|---|
-| Eventstream retention | [Definition](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/eventstream-definition): optional `eventstreamProperties.json` and `retentionTimeInDays`, with a documented one-day default. | Require explicit seven-day retention for a specified production workload; inspect missing parts as well as values. |
-| Eventstream throughput | The same definition documents `eventThroughputLevel` defaulting to `Low`. | Select a workload-specific profile, considering capacity/cost rather than assuming higher is better. |
-| Pipeline retries | Installed migration examples can explicitly write `policy.retry: 0`; [general UI guidance](https://learn.microsoft.com/en-us/fabric/data-factory/activity-overview#general-settings) describes a retry default of one. UI defaults do not prove API omission behavior. | Require two retries only for identified idempotent activities, not every activity. |
-| Pipeline timeout | A notebook migration template can write `policy.timeout: "0.12:00:00"`. This is a template choice, not a universal activity limit. | Choose a thirty-minute workload timeout where appropriate; parse durations rather than comparing strings lexicographically. |
-| Sensitive activity logging | Generic examples can write `secureInput: false` / `secureOutput: false`; masking behavior and supported activity types require verification. | Require the relevant flags on designated secret-handling activities; do not claim this proves the absence of all secret exposure. |
-| Notebook data binding | Verify Lakehouse/workspace dependency metadata in the actual notebook format. | Require approved target bindings; a missing/wrong binding is a configuration gap, not evidence of a particular platform default. |
+| Is this setting omitted, inherited, template-selected, or explicitly set? | Actual part/path presence, source contract version, and any runtime dependency outside exported definitions. | Observed state plus confidence/coverage limits. |
+| What does the platform contract say if omitted? | Applicable schema/Learn/API text for the exact part/version. | Documented omission behavior and citation. |
+| Is this already covered by approved rules? | Existing approved rule IDs, tags, and scope. | Covered vs uncovered status for the current request. |
+| Is the proposal a required guardrail or a preference? | Approval status, owner, and exception process. | Approved requirement vs proposal with trade-offs. |
+| Can this be validated locally, remotely, or only heuristically? | Available parts, authorized live evidence, operator/tool constraints. | Validation method and any unverified remainder. |
+
+Illustrative only (not default policy): an Eventstream retention decision can
+verify optional `eventstreamProperties.json` plus documented default behavior,
+then separate "effective retention value" policy from "must be explicitly set"
+policy if observability differs.
 
 Recheck examples against the target's contracts and installed references. These
 are candidate checks, not findings about artifacts that have not been inspected.
@@ -161,13 +175,15 @@ item type and requirement you are validating.
 | `disabled` | Defaults to `false`; `true` skips execution. Never disable a rule to make a test pass. |
 | `pathErrorWhenNoMatch` | Defaults to `false`. Requests errors for unresolved data pointers and some missing-part cases. Empty selector arrays can still yield no results; this is not a coverage guarantee. |
 | `applyPatch` | Defaults to `false`. Enables an existing patch on failed tests; this can write artifact files. |
-| `patch` | Legacy auto-fix configuration, not needed for inspection-only rules. See the patch section. |
+| `patch` | Legacy auto-fix configuration. Keep inspection-only guidance explicit: this skill does not cover patch-authoring workflows. |
 
 Use strict JSON: no comments, trailing commas or duplicate property names.
 A `$schema` editor reference is optional and must point to an available schema
-matching the installed engine. This skill does not bundle a complete rule or
-Fabric item schema; do not add a broken harness-relative schema path or treat
-editor validation as proof that a rule executed.
+matching the installed engine. If your repository has root `schema/` files, use
+that location consistently (for example `schema/fab-inspector-rules.schema.json`
+or a correct relative path from the rule file). This skill does not bundle a
+complete Fabric item schema. Do not treat editor validation as proof that a
+rule executed.
 
 ## Scope and part selection
 
@@ -185,8 +201,8 @@ that the fixture is deployable or satisfies the full Fabric definition contract.
 | `Report` | PBIR report with Report-specific selectors. |
 | `SemanticModel` | Semantic model with TMDL-specific selectors. |
 | `CopyJob`, `Lakehouse`, `DataPipeline`, `VariableLibrary`, `Dataflow`, `SQLDatabase`, `Warehouse`, `Notebook`, `Environment` | Examples of Fabric types; verify exact metadata type spelling on the target. |
-| `*` | Cross-item query over the inspection root. |
-| `DataPipeline|VariableLibrary` | Cross-item query restricted to those types. Use the property spelling `itemType`. |
+| `*` | Cross-item query over the inspection root. Use this for root-level aggregation with explicitly bounded applicability. |
+| `DataPipeline|VariableLibrary` | Runs the rule independently for each matching item type; this does not create an inspection-root aggregate context. Use the property spelling `itemType`. |
 | `json` | JSON metadata inspection. |
 | `none` | No item-type dependency; suitable for literal/expression tests and API-only checks. |
 
@@ -289,21 +305,7 @@ usually provides less diagnostic information.
 The following fragments are test arrays unless a complete rule is shown.
 Expression-only tests belong in an explicitly scoped `itemType: "none"` rule.
 
-### 1. Literal, comparison and nested logic
-
-```json
-[true, true]
-```
-
-```json
-[{ "===": ["Batch", "Batch"] }, true]
-```
-
-```json
-[{ "if": [{ "<": [1, 2] }, "smaller", "not-smaller"] }, "smaller"]
-```
-
-### 2. Read the current item and iterate parts
+### Read the current item and iterate parts
 
 Use `{ "var": "" }` to explore a supplied part, but replace an exploratory
 expected value with the real assertion before publishing a rule.
@@ -322,7 +324,7 @@ expected value with the real assertion before publishing a rule.
 This intentionally asserts the same name on every page; use it only when that
 is the actual requirement, not as a general report naming policy.
 
-### 3. Aggregate parts and identify failures
+### Aggregate parts and identify failures
 
 ```json
 {
@@ -355,25 +357,35 @@ is the actual requirement, not as a general report naming policy.
 This example assumes those PBIR properties exist; verify them on representative
 definitions. Empty input is a coverage question, not evidence of good naming.
 
-### 4. Inspect Fabric items beyond reports
+### Inspect Fabric items beyond reports
 
 Fab Inspector can inspect Fabric items other than reports. Set `itemType` to
 the target Fabric item type, select the relevant definition file with `part`,
 and write tests against properties exposed by that definition.
 
-### 5. Compare across item types
+### Compare across item types
 
 ```json
 {
-  "id": "PIPELINE_LIBRARY_REFERENCES",
-  "name": "Pipeline variables have library definitions",
-  "description": "Define the returned referenced variable names in a VariableLibrary or correct the pipeline references.",
-  "itemType": "DataPipeline|VariableLibrary",
+  "id": "PIPELINE_LIBRARY_REFERENCES_QUALIFIED",
+  "name": "Pipeline variable references resolve to the right library owner/name",
+  "description": "Fix returned pipeline variable references or add matching entries in the intended VariableLibrary owner/name scope.",
+  "itemType": "*",
   "test": [
     {
       "diff": [
-        { "query": [{ "part": "pipeline-content\\.json$" }, { "path": "$[*].properties.libraryVariables[*].variableName" }] },
-        { "query": [{ "part": "variables\\.json$" }, { "path": "$[*].variables[*].name" }] }
+        {
+          "query": [
+            { "part": "pipeline-content\\.json$" },
+            { "path": "$[*].pipeline.properties.libraryVariables[*].qualifiedId" }
+          ]
+        },
+        {
+          "query": [
+            { "part": "variables\\.json$" },
+            { "path": "$[*].library.variables[*].qualifiedId" }
+          ]
+        }
       ]
     },
     []
@@ -382,10 +394,32 @@ and write tests against properties exposed by that definition.
 ```
 
 These are illustrative payload paths, not a certified pipeline/library schema.
-Verify both sides exist, and verify their arrays contain the intended names,
-before treating an empty difference as success.
+Resolve the qualified identity key from runtime evidence and authoritative
+contracts for the target definitions; do not rely on names-only matching.
+The packaged qualified-reference fixtures use synthetic normalized records to
+exercise engine behavior; they are not deployable Fabric definitions or proof
+that Fab Inspector parses every source format into these fields.
 
-### 6. Bind a remote response once
+Do not treat an empty evaluated difference as coverage. Add explicit required
+presence checks for the expected parts and expected target item coverage. A
+missing part or unmatched iterator can still yield no result even when
+`pathErrorWhenNoMatch: true`.
+
+Example required-presence assertion at item scope:
+
+```json
+{
+  "id": "PIPELINE_CONTENT_PART_PRESENT",
+  "itemType": "DataPipeline",
+  "test": [{ ">": [{ "count": [{ "part": "pipeline-content\\.json$" }] }, 0] }, true]
+}
+```
+
+For root-wide checks, add a separate `itemType: "*"` rule that counts expected
+target items and fails when required item types are missing from the inspected
+scope.
+
+### Bind a remote response once
 
 ```json
 {
@@ -447,9 +481,25 @@ and tools only when known; do not invent model identity or request private
 reasoning traces. Do not include credentials or sensitive prompt data.
 Existing outputs are not authoritative policy or schema; reuse only reviewed,
 applicable examples rather than blindly copying previously generated rules.
-Record material configuration decisions, technical evidence/version, and whether
-each requirement was already approved or remains proposed. Keep mock projection
-tests, live schema discovery, and live Fab Inspector execution evidence distinct.
+Record each requirement's owner and approval reference, applicability, technical
+evidence/version, prerequisites, and whether it is approved or proposed. Record
+exception scope/expiry when applicable and review/retirement criteria. Keep mock
+projection tests, live schema discovery, and live Fab Inspector execution
+evidence distinct.
+
+For the handoff, reuse these fields: **Scope**, **Source**, **Revision**, **Tags**,
+**Approval**, **Constraints**, **Gaps**, and **Next action**. Within them, connect
+each agreed requirement to its rule ID, evidence/version, prerequisites, and
+validation outcome. Record exception scope/expiry when applicable and the
+review/retirement criterion. These are report-level details, not executable
+rule properties.
+
+Assess feasibility in the handoff: local definition check, authorized live
+metadata, runtime/data evidence, or advisory heuristic. State completeness
+limits. A static configuration check does not establish measured performance or
+effective access-control assurance. Isolated candidate validation is allowed
+without classifying the rule as approved or modifying/activating an active
+rules source.
 
 ## Standalone validation and authentication
 

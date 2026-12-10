@@ -22,6 +22,9 @@ and configuration-gap review can propose organizational preferences for defaults
 or omitted settings, but ordinary item development does not automatically invoke
 that review, generate new policy, or approve its own exceptions. Resolve failures
 by correcting artifacts within the approved scope, not by weakening the checks.
+Rule authoring resolves item-type details and dependency relationships from
+runtime evidence for the current request instead of using a fixed solution
+catalog baked into development orchestration.
 See [definition-grounded rule creation](fab-inspector-skills.md#definition-grounded-rule-creation).
 
 For stronger separation of duties, consider reviewer-controlled rule sources and
