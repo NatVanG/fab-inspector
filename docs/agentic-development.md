@@ -2,6 +2,8 @@
 
 Fab Inspector supports the Microsoft Fabric agentic development flow by making team rules available before item creation and executing those rules after creation. A development agent can use these guardrails alongside the Fabric-skills plugin or other Fabric development capabilities.
 
+The optional [Fab Inspector Skills](fab-inspector-skills.md) collection supplies reusable agent instructions for this workflow; the MCP server and other integrations are installed separately.
+
 **The development agent must orchestrate the workflow.** The CLI provides rule discovery and inspection through MCP; it does not create Fabric items, interpret the user's intent, decide how to resolve contradictions, or automatically trigger corrective iterations. Using a plugin alone does not establish this workflow: the agent needs access to the MCP server and instructions to use it.
 
 ## Responsibilities
@@ -14,6 +16,22 @@ Fab Inspector supports the Microsoft Fabric agentic development flow by making t
 | Fab Inspector MCP server | Returns applicable rule metadata through `discover_rules` and executes rules through `inspect`, returning structured JSON results. |
 
 Discovery provides planning context, not a validation result. Inspection tests the actual artifacts; neither tool replaces the development agent.
+
+Rule creation is a separate policy-authoring workflow. Its definition-grounding
+and configuration-gap review can propose organizational preferences for defaults
+or omitted settings, but ordinary item development does not automatically invoke
+that review, generate new policy, or approve its own exceptions. Resolve failures
+by correcting artifacts within the approved scope, not by weakening the checks.
+Rule authoring resolves item-type details and dependency relationships from
+runtime evidence for the current request instead of using a fixed solution
+catalog baked into development orchestration.
+See [definition-grounded rule creation](fab-inspector-skills.md#definition-grounded-rule-creation).
+
+For stronger separation of duties, consider reviewer-controlled rule sources and
+independently controlled CI that inspects the actual artifacts against an approved
+rule revision. Instructions alone cannot prevent an agent with permission to edit
+rules from changing its own checks. These are deployment recommendations, not
+protections automatically provided by the plugin.
 
 ## Connect the CLI as an MCP server
 

@@ -1,0 +1,58 @@
+{
+  "rules": [
+    {
+      "id": "CHECK_COPYJOB_CONTENT_PRESENT",
+      "name": "CopyJob content part exists",
+      "description": "Include copyjob-content.json in the CopyJob definition.",
+      "itemType": "CopyJob",
+      "test": [
+        {
+          ">": [
+            {
+              "count": [
+                {
+                  "part": "copyjob-content\\.json$"
+                }
+              ]
+            },
+            0
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "CHECK_COPYJOB_JOBMODE_PRESENT",
+      "name": "CopyJob jobMode is provided",
+      "description": "Set properties.jobMode in copyjob-content.json.",
+      "itemType": "CopyJob",
+      "part": "copyjob-content\\.json$",
+      "pathErrorWhenNoMatch": true,
+      "test": [
+        {
+          "!==": [
+            {
+              "var": "properties.jobMode"
+            },
+            null
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "CHECK_COPYJOB_JOBMODE_BATCH_STRICT",
+      "name": "CopyJob jobMode equals Batch",
+      "description": "Set properties.jobMode to Batch.",
+      "itemType": "CopyJob",
+      "part": "copyjob-content\\.json$",
+      "pathErrorWhenNoMatch": true,
+      "test": [
+        {
+          "var": "properties.jobMode"
+        },
+        "Batch"
+      ]
+    }
+  ]
+}

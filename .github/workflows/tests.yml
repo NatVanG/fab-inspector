@@ -1,4 +1,6 @@
 name: FabInspector Tests
+permissions:
+  contents: read
 
 on:
   push:
@@ -8,6 +10,16 @@ on:
   workflow_dispatch:
 
 jobs:
+
+  skills-package:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+    - name: Test skills version synchronization
+      run: python3 -m unittest discover -s scripts -p test_check_skills.py
+    - name: Check skills and packaged references
+      run: python3 scripts/check_skills.py
 
   docs-operator-consistency:
 

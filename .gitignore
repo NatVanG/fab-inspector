@@ -403,3 +403,4 @@ publish-test/
 /.my-copilot-cli-prompts/
 THIRD-PARTY-NOTICES.md
 nuget-package-review.tmp.md
+fabric-item-support-matrix.md

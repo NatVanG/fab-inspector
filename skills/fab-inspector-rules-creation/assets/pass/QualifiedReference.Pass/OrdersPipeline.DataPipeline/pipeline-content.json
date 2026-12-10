@@ -1,0 +1,13 @@
+{
+  "pipeline": {
+    "properties": {
+      "libraryVariables": [
+        {
+          "owner": "ops",
+          "variableName": "maxRetries",
+          "qualifiedId": "ops::maxRetries"
+        }
+      ]
+    }
+  }
+}
