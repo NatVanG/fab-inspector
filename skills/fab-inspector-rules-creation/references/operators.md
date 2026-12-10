@@ -195,6 +195,34 @@ Verify contracts using available Fabric MCP `docs_item_definitions`,
 documentation. Tool names vary by server. Missing documentation must be disclosed,
 not compensated for by inventing endpoints.
 
+### Schema-grounded query authoring
+
+For `daxquery` and `sqlquery`, use appropriate installed Fabric/FabricIQ skills
+to help discover the target schema and derive query text. Discover the actual
+skill/tool names; do not assume that installing Fab Inspector installs these
+capabilities. Companion guidance is optional assistance, not approved policy or
+permission to create/modify Fabric items.
+
+Before live discovery or query execution, establish permitted targets, identity,
+permissions, and effects. If live access is unavailable or not authorized, use an
+adequate supplied target schema/export, record its source and freshness limits,
+and mark live validation unverified. A generic item-type JSON schema cannot tell
+you a specific semantic model's measures or a Lakehouse endpoint's table schema.
+If essential target metadata is missing, report that gap instead of inventing a
+query.
+
+Generate bounded read-only queries using verified objects and the approved
+assertion. Reuse relevant schema evidence for the same target; do not repeatedly
+scan an estate or call a remote operator inside a per-row loop. A bounded sample
+can explore a schema but cannot prove an exhaustive check: use an appropriate
+aggregate or failure query and account for result limits and completeness.
+
+Obtain the actual DAX/T-SQL text, not just a companion's prose answer or opaque
+query handle. Adapt it to the Fab Inspector contract below. A successful companion
+query is useful preliminary evidence, but its identity, limits, and output
+wrapper may differ. Only execution through Fab Inspector verifies the rule's
+operator call and projections; saved responses validate local logic only.
+
 ### `apiget`
 
 Form: `{"apiget": url}` or `{"apiget": [urlTemplate, parameter1, ...]}`.
@@ -253,6 +281,21 @@ Project its rows explicitly, for example with
 `{"query": [responseExpression, {"path": "$.results[*].tables[*].rows[*]"}]}`.
 Inspect actual column keys and API error fields before asserting results.
 
+Use an installed semantic-model-authoring capability for model metadata and
+explicit DAX work, or `fabriciq` for natural-language business-query derivation
+when appropriate. Resolve the canonical model/workspace first. If starting from
+a report, resolve its underlying semantic model; a report ID is not a model ID.
+Inspect relevant tables, columns, measures, relationships, and applicable
+model-authored semantics. Verify named filter values when relevant rather than
+guessing their spelling. Preserve the approved rule's scope; do not silently
+inherit a report filter that would exclude policy violations.
+
+Prefer existing model measures when they implement the intended assertion.
+Ensure the query is supported by the ExecuteQueries API, not merely by an XMLA
+or companion query surface. Do not copy a companion's flattened result shape into
+the rule: `daxquery` still returns the ExecuteQueries envelope shown above.
+Permissions, RLS identity and query context affect what a result can prove.
+
 Requires semantic model Read and Build permissions, the tenant Execute Queries
 setting, and suitable Dataset read scopes for delegated calls. Service principal
 and RLS/SSO restrictions must be checked for the target model.
@@ -272,6 +315,21 @@ The engine resolves the SQL endpoint through the Lakehouse REST API, queries wit
 ADO.NET and returns parsed JSON. It appends `FOR JSON PATH` if absent. Only
 single SELECT-style queries are permitted; semicolons, SQL comments and
 schema-changing statements are rejected. Do not work around these restrictions.
+
+Use installed `sqldw-cli` read-only schema/query guidance for the target Lakehouse
+SQL analytics endpoint. Discover schema-qualified tables/views, columns, types,
+and join keys from that endpoint or an adequate supplied schema. A Lakehouse's
+item-definition metadata alone does not establish its SQL schema.
+
+Keep the two invocation contracts separate: a companion SQL endpoint MCP tool
+can require the SQL endpoint item ID, whereas this operator requires the
+**Lakehouse ID** and resolves its endpoint internally. Do not substitute a
+Warehouse, SQLDatabase, or endpoint GUID for the third argument.
+
+Adapt companion SQL to this operator's single SELECT-style query restrictions.
+Do not copy DDL/DML, `EXEC`, SQL comments, `GO`, semicolons, or multi-statement
+examples. Confirm the returned JSON structure and aliases through Fab Inspector;
+a companion's tabular wrapper is not the operator's parsed JSON result.
 
 Requires Lakehouse read access/scopes for endpoint discovery and SQL object read
 permissions. Refresh/recreation changes endpoint metadata and requires separate

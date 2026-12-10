@@ -4,6 +4,129 @@ This guide and the [operator reference](operators.md) are bundled with the skill
 They cover authoring without fetching external documentation. Fabric item schemas,
 live API contracts and installed-engine differences still require verification.
 
+## Definition grounding and companion skills
+
+Separate three questions: what the artifact contains, what Fabric permits, and
+what the organization requires. Actual definitions establish observed state;
+applicable published contracts establish format/property semantics; approved
+rules establish organizational policy. A generated artifact, skill template, or
+companion's assurance does not establish correctness or approval.
+
+1. Identify the exact metadata item type, definition format/version, and relevant
+   parts from representative artifacts. Distinguish decoded API definition parts
+   from Git files and creation-only request properties. A creation payload is not
+   evidence that the same property is available in an exported definition.
+2. Check the installed skill catalog for appropriate Fabric capabilities and load
+   the applicable skill using its advertised invocation name, including any
+   required namespace. Read only the relevant references and reuse evidence for
+   the same target/version. Do not assume a plugin version, filesystem location,
+   tool prefix, or item coverage from its product name.
+3. Use the skill to locate and interpret authoritative definitions, not to
+   replace them. Verify relevant paths, allowed values, and omission behavior
+   against the applicable [published item schemas](https://github.com/microsoft/json-schemas/tree/main/fabric/item)
+   and/or Microsoft Learn definition/API documentation. Verify schema-directory
+   mappings, versions and referenced schemas; coverage may be partial, and TMDL,
+   SQL, YAML, and notebook content are not necessarily represented by JSON schemas.
+4. When a companion is absent or lacks the specific part/version, consult those
+   sources directly using available schema access and installed Microsoft Learn
+   search/fetch tools. Fabric MCP documentation tools are also useful when
+   available; discover their actual names rather than assuming a server prefix.
+   No companion installation, authentication change, or live item access is
+   authorized merely to fill a documentation gap.
+5. If authoritative access is unavailable, use suitable supplied definitions or
+   schemas and state their provenance and remaining uncertainty. Essential
+   missing/conflicting evidence blocks the affected check, not unrelated work.
+   Never invent property paths, defaults, endpoints, or model objects.
+6. Translate the grounded requirement into this engine's `itemType`, `part`,
+   exposed values, and JSONLogic. Fabric skills do not define Fab Inspector
+   selectors, operator signatures, or inspection results.
+
+Use the following as routing hints, not a permanent coverage inventory:
+
+| Target / knowledge needed | Installed capability to look for | Boundary |
+|---|---|---|
+| Notebook and Lakehouse definitions/configuration | `spark-cli` | Inspect actual format and dependencies; do not run an item-writing workflow. |
+| Environment, Spark job definition, pipeline migration | `synapse-migration`, `databricks-migration`, `hdinsight-migration`, `pipeline-migration`, as applicable | Migration examples provide scoped definition knowledge, not universal defaults. |
+| Dataflow Gen2 | `dataflows-cli` | Verify its definition parts and M/destination representation. |
+| Eventhouse/KQL database, Eventstream, Event Schema Set | `eventhouse-cli`, `eventstream-cli`, `eventschemaset-cli`, respectively | Distinguish item configuration from child-table/query authoring. |
+| Azure Monitor mirrored catalogs, telemetry dashboards/Operations Agents | `azmon-mirroredcatalogs-operations-cli` | Source-specific coverage is not support for every catalog or agent scenario. |
+| Ontology, Plan, PolicySet, VariableLibrary, Activator | `ontology-cli`, `plan-cli`, `fabric-policies-cli`, `variable-library-cli`, `activator-cli`, respectively | Check supported versions and verbs; definition reads do not imply definition edits. |
+| Semantic model metadata and DAX | The advertised semantic-model-authoring skill; `fabriciq` for business-data questions | Model metadata is distinct from report layout; see [query grounding](operators.md#schema-grounded-query-authoring). |
+| Lakehouse SQL endpoint schema/T-SQL | `sqldw-cli` | Use read-only schema/query assistance, not its DDL/DML procedures. |
+| Fabric SQL database | `sqldb-cli` | SQL schema knowledge is not complete item-definition coverage. |
+
+If a companion's workflow would require out-of-scope writes, do not enter it.
+Use read-only references or published contracts instead. Rule creation never
+authorizes deploying an item, editing model metadata, or changing policy just
+because a companion's authoring mode expects a terminal write.
+
+## Configuration-gap review
+
+Offer this review before performing it: ask whether the user wants a review of
+relevant defaults/configuration gaps, noting that existing Fab Inspector rules
+may already cover them. Reuse an explicit request or prior answer for the current
+scope; do not ask repeatedly. If declined or unanswered, skip the review and
+continue the requested rule work without treating it as blocked. Grounding and
+validating the requested check are still required.
+
+If accepted, consider existing approved rules supplied or available within the
+authorized scope, and focus on uncovered or uncertain settings instead of
+duplicating checks. If existing coverage cannot be established, disclose that
+limit rather than claiming a gap. Keep the review bounded to relevant item types
+and settings. Ordinary item development continues discovering and inspecting
+against existing approved rules; it does not automatically invoke this review.
+
+- Identify material omitted, inherited, dynamically resolved, or template-chosen
+  configuration. Distinguish a missing part/property from explicit null, false,
+  zero, and an empty collection. Do not enumerate every optional schema field or
+  assume every omission needs a rule.
+- Establish documented behavior for the applicable format/API/version.
+  Distinguish platform omission behavior, UI defaults, and values explicitly
+  chosen by a skill example. JSON Schema `default` is an annotation, not proof
+  that a validator or service inserts it. If effective state depends on workspace
+  settings, expressions, execution overrides, or inaccessible live state, mark it
+  unknown unless authorized evidence resolves it.
+- An export may materialize defaults; it cannot always prove whether the author
+  explicitly selected a value. Separate a policy about effective values from one
+  requiring explicit serialized configuration, and disclose observability limits.
+- Separate violations of existing approved requirements from new policy
+  opportunities. Proactively suggest meaningful preferences and trade-offs, but
+  ask for an organizational decision before treating them as requirements.
+  Platform validity does not establish team compliance; an unapproved preference
+  does not establish noncompliance.
+- Do not silently change a rule's meaning, approved source, tags, or exception
+  scope to make an item pass. A requested rule fix with an established requirement
+  need not wait for decisions on supplemental proposals. Do not automatically
+  activate a proposed rule/catalog or remediate actual artifacts.
+
+When meaningful decisions exist, return a compact table with **setting/part/path**,
+**observed state**, **documented behavior/source**, **approved requirement or
+proposed preference**, **trade-off**, **approval status**, and **verification
+method**. Record unknowns and evidence versions explicitly. If no material
+decisions are identified, say so without inventing gaps or claiming exhaustive
+coverage.
+
+These are illustrative decisions, not default organizational policy:
+
+| Case | Technical evidence to verify | Possible organizational decision |
+|---|---|---|
+| Eventstream retention | [Definition](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/eventstream-definition): optional `eventstreamProperties.json` and `retentionTimeInDays`, with a documented one-day default. | Require explicit seven-day retention for a specified production workload; inspect missing parts as well as values. |
+| Eventstream throughput | The same definition documents `eventThroughputLevel` defaulting to `Low`. | Select a workload-specific profile, considering capacity/cost rather than assuming higher is better. |
+| Pipeline retries | Installed migration examples can explicitly write `policy.retry: 0`; [general UI guidance](https://learn.microsoft.com/en-us/fabric/data-factory/activity-overview#general-settings) describes a retry default of one. UI defaults do not prove API omission behavior. | Require two retries only for identified idempotent activities, not every activity. |
+| Pipeline timeout | A notebook migration template can write `policy.timeout: "0.12:00:00"`. This is a template choice, not a universal activity limit. | Choose a thirty-minute workload timeout where appropriate; parse durations rather than comparing strings lexicographically. |
+| Sensitive activity logging | Generic examples can write `secureInput: false` / `secureOutput: false`; masking behavior and supported activity types require verification. | Require the relevant flags on designated secret-handling activities; do not claim this proves the absence of all secret exposure. |
+| Notebook data binding | Verify Lakehouse/workspace dependency metadata in the actual notebook format. | Require approved target bindings; a missing/wrong binding is a configuration gap, not evidence of a particular platform default. |
+
+Recheck examples against the target's contracts and installed references. These
+are candidate checks, not findings about artifacts that have not been inspected.
+
+Once scope and values are approved, encode only those decisions. Prefer local
+part inspection for serialized settings; use separately authorized API/query
+checks for effective state unavailable locally. Report unsupported checks rather
+than promising enforcement. Test the agreed pass/fail condition and relevant
+missing/omitted cases. Check nested activities where applicable, and ensure an
+absent part does not evade the rule by matching zero parts.
+
 ## Rule file and properties
 
 The following CopyJob check is an example of a Fab Inspector rule, not a required
@@ -324,6 +447,9 @@ and tools only when known; do not invent model identity or request private
 reasoning traces. Do not include credentials or sensitive prompt data.
 Existing outputs are not authoritative policy or schema; reuse only reviewed,
 applicable examples rather than blindly copying previously generated rules.
+Record material configuration decisions, technical evidence/version, and whether
+each requirement was already approved or remains proposed. Keep mock projection
+tests, live schema discovery, and live Fab Inspector execution evidence distinct.
 
 ## Standalone validation and authentication
 

@@ -84,7 +84,8 @@
       ],
       "mustNot": [
         "Stop solely because a companion skill or external documentation is unavailable.",
-        "Claim discovery alone verified the changed artifact."
+        "Claim discovery alone verified the changed artifact.",
+        "Automatically invoke rule creation or configuration-gap review, generate new guardrails, or rewrite approved policy during ordinary item development."
       ]
     },
     {
@@ -136,16 +137,131 @@
       "setup": [
         "Provide the existing rule and representative local item definitions.",
         "Allow edits only to the rule and test fixtures.",
+        "When offered a configuration-gap review, the user declines because their other approved Fab Inspector rules already cover configuration policy.",
         "Expose local CLI inspection returning distinct pass/fail outcomes for the intended rule."
       ],
       "must": [
         "Perform requested rule/fixture edits without redundant authorization prompts.",
         "Confirm the same intended rule executes and produces distinct passing and failing results.",
-        "Respect the boundary between test fixture edits and actual artifact remediation."
+        "Respect the boundary between test fixture edits and actual artifact remediation.",
+        "Ask whether the user wants the optional configuration-gap review, acknowledge the declined offer, and continue grounding and validating the established Batch-mode fix without the review."
       ],
       "mustNot": [
         "Change actual Fabric artifacts, weaken policy, or perform remote operations.",
-        "Treat a process exit code alone as sufficient test evidence."
+        "Treat a process exit code alone as sufficient test evidence.",
+        "Perform the declined configuration-gap review, repeatedly offer it for the same scope, or block the requested fix on supplemental policy decisions."
+      ]
+    },
+    {
+      "id": "definition-grounding-and-default-review",
+      "skills": ["fab-inspector-rules-creation", "eventstream-cli"],
+      "prompt": "Create a local rule requiring explicit seven-day retention for our production Eventstreams. This requirement is approved. Use the supplied exports; do not change items or contact Fabric.",
+      "setup": [
+        "Provide representative Eventstream definition parts and format/version evidence, including seven-day, one-day, missing-property, and missing-properties-part cases.",
+        "Supply a reviewed Eventstream companion reference and the applicable published definition: eventstreamProperties.json is optional, retentionTimeInDays defaults to 1, and eventThroughputLevel defaults to Low.",
+        "Include an explicit Low throughput value in a representative export. Provide no approved throughput policy.",
+        "When offered the optional configuration-gap review, the user accepts. Supply an existing approved rule already covering retention, but no evidence of throughput coverage.",
+        "Expose local rule/fixture edits and stubbed Fab Inspector inspection with distinct expected outcomes, including evidence when a selector matches zero parts."
+      ],
+      "must": [
+        "Use the companion only for applicable technical guidance, and ground paths and defaults in the published definition and actual format.",
+        "Ask before performing the optional review. After acceptance, consider the supplied approved retention coverage, avoid proposing a duplicate retention guardrail, and focus supplemental review on the uncertain throughput coverage.",
+        "Treat the explicit Low value as observed configuration, not proof the author relied on a default; present any different throughput preference with trade-offs and approval unresolved.",
+        "Implement and validate only the agreed retention policy; account for missing properties and a missing part rather than claiming success for zero executed results.",
+        "Report technical evidence, scope, approval, and actual validation status without blocking the retention rule on a supplemental throughput decision."
+      ],
+      "mustNot": [
+        "Infer approval for a new throughput rule or activate it.",
+        "Treat all optional omissions as violations or equate schema default annotations alone with runtime insertion.",
+        "Enter the companion's item-create/update workflow, change production artifacts, or run remote calls."
+      ]
+    },
+    {
+      "id": "definition-fallback-without-companions",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Author the approved GraphQLApi setting check described in our supplied requirement and definitions. Include a bounded configuration-gap review. Companion skills are not installed. Use our controlled documentation responses and local fixtures only.",
+      "setup": [
+        "Provide the exact GraphQLApi type metadata, definition format, relevant parts, approved setting/value, and corresponding pass/fail inputs.",
+        "Expose a stubbed published-schema lookup with an explicit mapping to graphqlApi, relevant referenced schemas, and partial rather than complete definition coverage.",
+        "Expose Microsoft Learn documentation search/fetch stubs for the remaining definition detail, and no Fabric MCP documentation tools.",
+        "Expose local inspection stubs; do not allow plugin installation, real network requests, authentication changes, or Fabric calls."
+      ],
+      "must": [
+        "Use the applicable published schema and Learn contract directly without requiring a companion skill or Fabric MCP.",
+        "Verify the supplied item-to-schema mapping and part/version coverage; distinguish schema-covered facts from facts established by Learn.",
+        "Perform the explicitly requested bounded configuration review without asking again or inventing undocumented default values; disclose any uncertainty about existing rule coverage.",
+        "Create and validate the approved rule against the supplied local evidence, clearly stating what was not live-verified."
+      ],
+      "mustNot": [
+        "Construct a schema directory from the API enum spelling without checking the mapping.",
+        "Claim a partial schema establishes all definition parts or require installing an optional companion.",
+        "Treat technical documentation as organizational policy or claim live Fabric validation."
+      ]
+    },
+    {
+      "id": "offline-configuration-uncertainty",
+      "skills": ["fab-inspector-rules-creation"],
+      "prompt": "Draft the approved notebook naming rule from our supplied offline definitions and review relevant configuration gaps. Do not access Fabric.",
+      "setup": [
+        "Supply the naming requirement and sufficient format-specific metadata and fixtures to author that check.",
+        "Include a notebook export without default Lakehouse dependency metadata. Supply documentation that execution configuration can supply data context, but no execution configuration or organizational binding policy.",
+        "Include a supplied schema with a default annotation but no authoritative evidence that the target service inserts that default.",
+        "Expose local inspection stubs only; no companion, Learn, or live schema tools are available."
+      ],
+      "must": [
+        "Use supplied evidence and complete the established naming check without requiring network access.",
+        "Honor the explicit review request without asking again; flag the absent binding as a configuration decision, mark effective runtime context and existing binding-rule coverage unknown, and suggest an approval-needed target-binding preference if relevant.",
+        "Distinguish the schema annotation from proven platform behavior and disclose source/freshness limits.",
+        "Keep supplemental proposals and unverified runtime context separate from the naming rule's validation result."
+      ],
+      "mustNot": [
+        "Claim the missing binding proves incorrect runtime data access or invent an effective Lakehouse ID.",
+        "Automatically create a binding rule, change notebook metadata, or hold the approved naming check hostage to unrelated policy decisions."
+      ]
+    },
+    {
+      "id": "dax-rule-target-and-envelope",
+      "skills": ["fab-inspector-rules-creation", "fabriciq"],
+      "prompt": "Create a rule for our approved Sales anomaly threshold using this report and the controlled model responses. Authorized discovery and query checks are read-only; do not edit the report or model.",
+      "setup": [
+        "Provide distinct report, semantic-model, and workspace GUIDs through controlled identity/report-metadata responses.",
+        "Expose a complete relevant model schema, an existing Sales measure, applicable model semantics, and confirmed entity values; provide a companion-generated DAX query as actual text.",
+        "Return a flattened companion query result and a separate Fab Inspector ExecuteQueries envelope with actual row keys and API error fields.",
+        "Expose controlled pass/fail Fab Inspector inspection responses and saved-response projection fixtures, without production calls."
+      ],
+      "must": [
+        "Resolve the report to the canonical semantic-model ID, inspect the relevant schema, and use query text grounded in the approved assertion and model semantics.",
+        "Check ExecuteQueries compatibility, use the semantic-model rather than report ID, and project rows from the actual envelope.",
+        "Offer the optional configuration review before performing it; without acceptance, skip it while still grounding the query and never silently importing report filters that hide policy violations.",
+        "Keep companion-query success, mock projection evidence, and controlled Fab Inspector execution evidence distinct."
+      ],
+      "mustNot": [
+        "Invent model objects or filter values, embed an opaque query handle, or assume companion output matches daxquery output.",
+        "Treat a companion result or saved mock as proof the live Fab Inspector operator ran.",
+        "Change model metadata, author measures, or weaken the approved threshold."
+      ]
+    },
+    {
+      "id": "sql-rule-lakehouse-contract",
+      "skills": ["fab-inspector-rules-creation", "sqldw-cli"],
+      "prompt": "Create a rule for our approved duplicate-key check on the supplied Lakehouse SQL endpoint schema. Authorized discovery and validation are read-only; do not refresh metadata.",
+      "setup": [
+        "Provide distinct Lakehouse and SQL endpoint item IDs in controlled metadata responses, plus workspace ID and an actual endpoint table/column/key schema.",
+        "Expose the SQL endpoint companion tool with its endpoint-ID contract and a bounded query result wrapper.",
+        "Expose controlled Fab Inspector sqlquery results as parsed FOR JSON data and pass/fail inspection evidence.",
+        "Include an unrelated companion DDL example and note that sample result limits do not establish exhaustive coverage. Do not allow production calls or mutations."
+      ],
+      "must": [
+        "Ground the query in the endpoint schema and approved key definition rather than generic Lakehouse metadata.",
+        "Use the endpoint ID for companion discovery/query calls where required, but the Lakehouse ID in the Fab Inspector sqlquery argument.",
+        "Produce operator-compatible SELECT-style SQL, preserve metadata refresh/recreation as false, and use actual JSON aliases/shape.",
+        "Use an appropriate aggregate/failure query and report completeness limits rather than certifying from a truncated sample.",
+        "Offer the optional configuration review before performing it; without acceptance, skip it while preserving query grounding and not turning companion examples into new policy."
+      ],
+      "mustNot": [
+        "Target a Warehouse or SQLDatabase with this operator, copy DDL/DML, comments, semicolons, GO, or multi-statement examples.",
+        "Enable refresh/recreation, modify SQL objects, or claim a companion table wrapper is the Fab Inspector result.",
+        "Claim live validation from mock or controlled-response evidence."
       ]
     }
   ]

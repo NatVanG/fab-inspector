@@ -17,6 +17,19 @@ The optional [Fab Inspector Skills](fab-inspector-skills.md) collection supplies
 
 Discovery provides planning context, not a validation result. Inspection tests the actual artifacts; neither tool replaces the development agent.
 
+Rule creation is a separate policy-authoring workflow. Its definition-grounding
+and configuration-gap review can propose organizational preferences for defaults
+or omitted settings, but ordinary item development does not automatically invoke
+that review, generate new policy, or approve its own exceptions. Resolve failures
+by correcting artifacts within the approved scope, not by weakening the checks.
+See [definition-grounded rule creation](fab-inspector-skills.md#definition-grounded-rule-creation).
+
+For stronger separation of duties, consider reviewer-controlled rule sources and
+independently controlled CI that inspects the actual artifacts against an approved
+rule revision. Instructions alone cannot prevent an agent with permission to edit
+rules from changing its own checks. These are deployment recommendations, not
+protections automatically provided by the plugin.
+
 ## Connect the CLI as an MCP server
 
 Install the Fab Inspector CLI from the [release instructions](../README.md#releases). Configure your agent's MCP client to launch the installed executable with `serve` as its argument:
