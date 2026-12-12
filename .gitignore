@@ -401,5 +401,7 @@ publish-test/
 /.vscode/settings.json
 /.my-scripts/
 /.my-copilot-cli-prompts/
+/Rules/WAF-Security
 THIRD-PARTY-NOTICES.md
 nuget-package-review.tmp.md
+fabric-item-support-matrix.md

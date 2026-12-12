@@ -1,0 +1,6 @@
+name: fab-inspector-skills
+version: 0.1.0
+description: Skills for Fab Inspector inspection, rule creation, and agentic Fabric development.
+author: Nat Van Gulck
+license: MIT
+includes: auto

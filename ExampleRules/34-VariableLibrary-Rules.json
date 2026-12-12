@@ -1,29 +1,125 @@
 {
+  "$schema": "../schema/fab-inspector-rules.schema.json",
   "rules": [
     {
-      "id": "VARLIBRARY_MISSINGREFERENCES",
-      "name": "Check that all variable library references are valid.",
-      "itemType": "DataPipeline|VariableLibrary",
+      "id": "VARLIBRARY_TARGET_TYPES_PRESENT",
+      "name": "Pipeline and variable library target items are present",
+      "description": "Include at least one DataPipeline and one VariableLibrary in the inspected root.",
+      "itemType": "*",
+      "test": [
+        {
+          "and": [
+            {
+              "in": [
+                "DataPipeline",
+                {
+                  "query": [
+                    {
+                      "part": "\\.platform$"
+                    },
+                    {
+                      "path": "$[*].metadata.type"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "in": [
+                "VariableLibrary",
+                {
+                  "query": [
+                    {
+                      "part": "\\.platform$"
+                    },
+                    {
+                      "path": "$[*].metadata.type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "VARLIBRARY_REQUIRED_PARTS_PRESENT",
+      "name": "Pipeline and library definition parts are present",
+      "description": "Include the expected pipeline and variable library definition parts in the inspected root.",
+      "itemType": "*",
+      "test": [
+        {
+          "and": [
+            {
+              ">": [
+                {
+                  "count": [
+                    {
+                      "query": [
+                        {
+                          "part": "pipeline-content\\.json$"
+                        },
+                        {
+                          "path": "$[*]"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                0
+              ]
+            },
+            {
+              ">": [
+                {
+                  "count": [
+                    {
+                      "query": [
+                        {
+                          "part": "variables\\.json$"
+                        },
+                        {
+                          "path": "$[*]"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                0
+              ]
+            }
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "VARLIBRARY_MISSINGREFERENCES_QUALIFIED",
+      "name": "Check that all Pipeline variable library references resolve by qualified identity.",
+      "description": "Define each returned qualified reference in the intended VariableLibrary or correct the pipeline reference.",
+      "itemType": "*",
       "test": [
         {
           "diff": [
             {
               "query": [
                 {
-                  "part": "pipeline-content.json"
+                  "part": "pipeline-content\\.json$"
                 },
                 {
-                  "path": "$.*.properties.libraryVariables.*.variableName"
+                  "path": "$[*].pipeline.properties.libraryVariables[*].qualifiedId"
                 }
               ]
             },
             {
               "query": [
                 {
-                  "part": "variables.json"
+                  "part": "variables\\.json$"
                 },
                 {
-                  "path": "$.*.variables[*].name"
+                  "path": "$[*].library.variables[*].qualifiedId"
                 }
               ]
             }

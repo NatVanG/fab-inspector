@@ -10,6 +10,159 @@ namespace FabInspector.Tests;
 [NonParallelizable]
 public class FabInspectorToolsTests
 {
+    [TestCase("pass/Example.CopyJob", true)]
+    [TestCase("fail/Example.CopyJob", false)]
+    public async Task PackagedSkillExample_ExecutesExpectedRule(string fixture, bool expectedPass)
+    {
+        var assets = Path.Combine(TestContext.CurrentContext.TestDirectory, "Files", "skill-assets");
+        var rules = Path.Combine(assets, "copyjob-rule.json");
+        var sut = CreateSut();
+
+        var discoveryJson = await sut.DiscoverRules(fabricItemTypes: ["CopyJob"], rules: rules);
+        var discovery = JsonSerializer.Deserialize<DiscoverRulesResponse>(discoveryJson);
+        Assert.That(discovery!.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_COPYJOB_JOBMODE"));
+
+        var inspectionJson = await sut.Inspect(
+            fabricItem: Path.Combine(assets, fixture),
+            rules: rules,
+            verbose: true);
+        var inspection = JsonSerializer.Deserialize<TestRun>(inspectionJson);
+        var result = inspection!.Results.Single(result => result.RuleId == "CHECK_COPYJOB_JOBMODE");
+        Assert.That(result.Pass, Is.EqualTo(expectedPass));
+    }
+
+    [TestCase("pass/RequiredInput.CopyJob", true, true, true, 3)]
+    [TestCase("fail/RequiredInputWrongValue.CopyJob", true, true, false, 3)]
+    [TestCase("fail/RequiredInputMissingProperty.CopyJob", true, false, false, 3)]
+    [TestCase("fail/RequiredInputMissingPart.CopyJob", false, false, false, 1)]
+    public async Task PackagedRequiredInputExample_HandlesMissingPropertyAndMissingPart(
+        string fixture,
+        bool expectedPartPresent,
+        bool expectedValuePresent,
+        bool expectedBatchValue,
+        int expectedResultCount)
+    {
+        var assets = Path.Combine(TestContext.CurrentContext.TestDirectory, "Files", "skill-assets");
+        var rules = Path.Combine(assets, "required-input-rule.json");
+        var sut = CreateSut();
+
+        var inspectionJson = await sut.Inspect(
+            fabricItem: Path.Combine(assets, fixture),
+            rules: rules,
+            verbose: true);
+
+        var inspection = JsonSerializer.Deserialize<TestRun>(inspectionJson);
+        Assert.That(inspection, Is.Not.Null);
+        Assert.That(inspection!.Results.Count, Is.EqualTo(expectedResultCount));
+
+        var partPresent = inspection.Results.Single(result => result.RuleId == "CHECK_COPYJOB_CONTENT_PRESENT");
+        Assert.That(partPresent.Pass, Is.EqualTo(expectedPartPresent));
+
+        var hasValuePresenceResult = inspection.Results.Any(result => result.RuleId == "CHECK_COPYJOB_JOBMODE_PRESENT");
+        var hasValueBatchResult = inspection.Results.Any(result => result.RuleId == "CHECK_COPYJOB_JOBMODE_BATCH_STRICT");
+
+        Assert.That(hasValuePresenceResult, Is.EqualTo(expectedResultCount > 1));
+        Assert.That(hasValueBatchResult, Is.EqualTo(expectedResultCount > 1));
+
+        if (hasValuePresenceResult)
+        {
+            var valuePresent = inspection.Results.Single(result => result.RuleId == "CHECK_COPYJOB_JOBMODE_PRESENT");
+            Assert.That(valuePresent.Pass, Is.EqualTo(expectedValuePresent));
+        }
+
+        if (hasValueBatchResult)
+        {
+            var batchValue = inspection.Results.Single(result => result.RuleId == "CHECK_COPYJOB_JOBMODE_BATCH_STRICT");
+            Assert.That(batchValue.Pass, Is.EqualTo(expectedBatchValue));
+        }
+    }
+
+    [TestCase("pass/QualifiedReference.Pass", true, true, true)]
+    [TestCase("fail/QualifiedReference.MissingProvider", false, false, false)]
+    [TestCase("fail/QualifiedReference.MissingPart", true, false, false)]
+    [TestCase("fail/QualifiedReference.WrongOwnerCollision", true, true, false)]
+    public async Task PackagedQualifiedReferenceExample_DetectsProviderAndOwnerCollisions(
+        string fixture,
+        bool expectedTargetsPresent,
+        bool expectedPartCoverage,
+        bool expectedQualifiedReference)
+    {
+        var assets = Path.Combine(TestContext.CurrentContext.TestDirectory, "Files", "skill-assets");
+        var rules = Path.Combine(assets, "qualified-reference-rule.json");
+        var sut = CreateSut();
+
+        var discoveryJson = await sut.DiscoverRules(
+            fabricItemTypes: ["DataPipeline", "VariableLibrary"],
+            rules: rules);
+        var discovery = JsonSerializer.Deserialize<DiscoverRulesResponse>(discoveryJson);
+        Assert.That(discovery, Is.Not.Null);
+        Assert.That(discovery!.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_PIPELINE_LIBRARY_TARGET_TYPES_PRESENT"));
+        Assert.That(discovery.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_PIPELINE_CONTENT_PART_PRESENT"));
+        Assert.That(discovery.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_VARIABLES_PART_PRESENT"));
+        Assert.That(discovery.Rules.Select(rule => rule.RuleId), Does.Contain("CHECK_PIPELINE_LIBRARY_REFERENCES_QUALIFIED"));
+
+        var inspectionJson = await sut.Inspect(
+            fabricItem: Path.Combine(assets, fixture),
+            rules: rules,
+            verbose: true);
+
+        var inspection = JsonSerializer.Deserialize<TestRun>(inspectionJson);
+        Assert.That(inspection, Is.Not.Null);
+        Assert.That(inspection!.Results.Count, Is.EqualTo(expectedTargetsPresent ? 4 : 3));
+        Assert.That(inspection.Results.Select(result => result.RuleId), Does.Contain("CHECK_PIPELINE_LIBRARY_TARGET_TYPES_PRESENT"));
+        Assert.That(inspection.Results.Select(result => result.RuleId), Does.Contain("CHECK_PIPELINE_CONTENT_PART_PRESENT"));
+        Assert.That(inspection.Results.Select(result => result.RuleId), Does.Contain("CHECK_PIPELINE_LIBRARY_REFERENCES_QUALIFIED"));
+
+        var targetTypes = inspection.Results.Single(result => result.RuleId == "CHECK_PIPELINE_LIBRARY_TARGET_TYPES_PRESENT");
+        Assert.That(targetTypes.Pass, Is.EqualTo(expectedTargetsPresent));
+
+        var pipelinePart = inspection.Results.Single(result => result.RuleId == "CHECK_PIPELINE_CONTENT_PART_PRESENT");
+        Assert.That(pipelinePart.Pass, Is.True);
+
+        var libraryPart = inspection.Results.SingleOrDefault(result => result.RuleId == "CHECK_VARIABLES_PART_PRESENT");
+        Assert.That(libraryPart is not null, Is.EqualTo(expectedTargetsPresent));
+        if (libraryPart is not null)
+        {
+            Assert.That(libraryPart.Pass, Is.EqualTo(expectedPartCoverage));
+        }
+
+        var qualifiedReference = inspection.Results.Single(result => result.RuleId == "CHECK_PIPELINE_LIBRARY_REFERENCES_QUALIFIED");
+        Assert.That(qualifiedReference.Pass, Is.EqualTo(expectedQualifiedReference));
+        if (!expectedQualifiedReference)
+        {
+            Assert.That(qualifiedReference.Actual?.ToJsonString(), Does.Contain("ops::maxRetries"));
+        }
+    }
+
+    [TestCase("10-Fabric-CrossItemTypes-Rules.json", "pass/QualifiedReference.Pass", true, 4)]
+    [TestCase("10-Fabric-CrossItemTypes-Rules.json", "fail/QualifiedReference.WrongOwnerCollision", false, 4)]
+    [TestCase("34-VariableLibrary-Rules.json", "pass/QualifiedReference.Pass", true, 3)]
+    [TestCase("34-VariableLibrary-Rules.json", "fail/QualifiedReference.WrongOwnerCollision", false, 3)]
+    public async Task RepositoryCrossItemSamples_ExecuteAggregateAndQualifiedChecks(
+        string ruleFile,
+        string fixture,
+        bool expectedQualifiedReference,
+        int expectedResultCount)
+    {
+        var files = Path.Combine(TestContext.CurrentContext.TestDirectory, "Files");
+        var rules = Path.Combine(files, "ExampleRules", ruleFile);
+        var assetRoot = Path.Combine(files, "skill-assets");
+        var sut = CreateSut();
+
+        var inspectionJson = await sut.Inspect(
+            fabricItem: Path.Combine(assetRoot, fixture),
+            rules: rules,
+            verbose: true);
+
+        var inspection = JsonSerializer.Deserialize<TestRun>(inspectionJson);
+        Assert.That(inspection, Is.Not.Null);
+        Assert.That(inspection!.Results.Count, Is.EqualTo(expectedResultCount));
+
+        var qualifiedRule = inspection.Results.Single(result =>
+            result.RuleId == "VARLIBRARY_MISSINGREFERENCES_QUALIFIED");
+        Assert.That(qualifiedRule.Pass, Is.EqualTo(expectedQualifiedReference));
+    }
+
     [Test]
     public void Inspect_Throws_WhenRulesInputsAreMissing()
     {

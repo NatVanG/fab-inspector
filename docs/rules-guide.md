@@ -71,7 +71,8 @@ The `test` array uses [JSONLogic](https://jsonlogic.com/) for conditional logic,
 ]
 ```
 
-If the third element is omitted, the test passes when the expression is truthy.
+The test has either two elements, `[logic, expected]`, or three,
+`[logic, data, expected]`. The logic result is compared with the expected value.
 
 ### Example: check chart axes titles
 

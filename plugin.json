@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fab-inspector-skills",
+  "version": "0.1.0",
+  "description": "Skills for Fab Inspector inspection, rule creation, and agentic Fabric development.",
+  "author": {
+    "name": "Nat Van Gulck"
+  },
+  "repository": "https://github.com/NatVanG/fab-inspector",
+  "license": "MIT"
+}

@@ -1,0 +1,21 @@
+---
+name: fab-inspector-rules-creation
+description: "Create, explain, debug, validate, and proactively design scoped Fab Inspector JSONLogic rules for Fabric items and API responses, grounding checks in runtime evidence and applicable contracts."
+---
+
+# Create Fab Inspector rules
+
+Rules are deterministic tests, not a substitute for Fabric schema validation or organizational policy. The organization approves guardrails; Fabric skills assist technical understanding; Fab Inspector executes checks on actual artifacts. Neither a companion skill nor an AI-generated rule establishes approved policy.
+
+1. Route the request first. For a specified rule or bug fix, implement that established requirement without expanding scope. For an explicitly requested review/design exercise, proactively suggest relevant governance, performance, consistency, maintenance, or dependency-integrity candidates from available context. These categories are prompts, not limits on valid rule purposes.
+2. Establish runtime context: intended check, approval state, item metadata, definition format/version, permitted data sources, and failure message. Follow [definition grounding](references/rules.md#definition-grounding-and-companion-skills): use applicable installed Fabric skills to locate and interpret authoritative definitions, and fill missing coverage from published item schemas/Microsoft Learn. If access is unavailable, use suitable supplied evidence and disclose unverified assumptions.
+3. Offer the optional [configuration-gap review](references/rules.md#configuration-gap-review) once per scope. If declined or unanswered, continue the requested rule work. If accepted, focus on uncovered or uncertain settings and separate approved requirements from proposed preferences.
+4. Author the rule JSON (`rules` array) with explicit IDs, scope and diagnostics. Use `itemType`, `part`, and `test` based on supported engine behavior (`[logic, expected]` or `[logic, data, expected]`). Load [authoring guide](references/rules.md) sections needed for the chosen check; load [operator reference](references/operators.md) only for the operators you actually use.
+5. Validate with representative pass/fail and relevant missing-input cases. Local fixture/rule edits in scope are authorized; policy activation, artifact remediation, and consequential remote operations require separate authorization. Confirm the intended rule executed and produced distinct outcomes; zero results are missing coverage, not a pass.
+6. Report the handoff fields **Scope**, **Source**, **Revision**, **Tags**, **Approval**, **Constraints**, **Gaps**, and **Next action**; connect agreed requirements to rule IDs, evidence, and actual validation outcomes. For remote operators, follow [query grounding](references/operators.md#schema-grounded-query-authoring): explain identity/permissions/targets/side effects, preserve Fab Inspector argument/result contracts, and distinguish companion/mock evidence from Fab Inspector execution evidence.
+
+The included [CopyJob example](assets/copyjob-rule.json) and its [passing](assets/pass/Example.CopyJob/copyjob-content.json) and [failing](assets/fail/Example.CopyJob/copyjob-content.json) fixtures demonstrate local testing. In this repository, `schema/fab-inspector-rules.schema.json` and `schema/fab-inspector-jsonlogic.schema.json` are under the root `schema/` directory; the rule schema references its sibling operator schema. These schemas support editor validation but do not prove execution or platform-definition validity. Use absolute paths accessible to the server if invoking MCP. Do not copy fixture credentials or real workspace IDs into rule files.
+
+For full and version-specific details see the [rules guide](https://github.com/NatVanG/fab-inspector/blob/main/docs/rules-guide.md), [operators overview](https://github.com/NatVanG/fab-inspector/blob/main/docs/operators-overview.md), and [examples index](https://github.com/NatVanG/fab-inspector/blob/main/docs/examples-index.md). The installed CLI may differ from documentation on `main`.
+
+For additional rule examples, browse the [Fab Inspector rules library](https://github.com/NatVanG/fab-inspector-rules-library). Community rules are starting points to review and validate, not approved organizational policy.

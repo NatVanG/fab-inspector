@@ -1,0 +1,122 @@
+{
+  "rules": [
+    {
+      "id": "CHECK_PIPELINE_LIBRARY_TARGET_TYPES_PRESENT",
+      "name": "Pipeline and variable library target items are present",
+      "description": "Include at least one DataPipeline and one VariableLibrary in the inspected root.",
+      "itemType": "*",
+      "test": [
+        {
+          "and": [
+            {
+              "in": [
+                "DataPipeline",
+                {
+                  "query": [
+                    {
+                      "part": "\\.platform$"
+                    },
+                    {
+                      "path": "$[*].metadata.type"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "in": [
+                "VariableLibrary",
+                {
+                  "query": [
+                    {
+                      "part": "\\.platform$"
+                    },
+                    {
+                      "path": "$[*].metadata.type"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "CHECK_PIPELINE_CONTENT_PART_PRESENT",
+      "name": "Pipeline content part is present",
+      "description": "Include pipeline-content.json in the DataPipeline definition.",
+      "itemType": "DataPipeline",
+      "test": [
+        {
+          ">": [
+            {
+              "count": [
+                {
+                  "part": "pipeline-content\\.json$"
+                }
+              ]
+            },
+            0
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "CHECK_VARIABLES_PART_PRESENT",
+      "name": "Variable library definition part is present",
+      "description": "Include variables.json in the VariableLibrary definition.",
+      "itemType": "VariableLibrary",
+      "test": [
+        {
+          ">": [
+            {
+              "count": [
+                {
+                  "part": "variables\\.json$"
+                }
+              ]
+            },
+            0
+          ]
+        },
+        true
+      ]
+    },
+    {
+      "id": "CHECK_PIPELINE_LIBRARY_REFERENCES_QUALIFIED",
+      "name": "Pipeline variable references resolve by owner and name",
+      "description": "Fix returned owner/name references or add matching VariableLibrary definitions.",
+      "itemType": "*",
+      "test": [
+        {
+          "diff": [
+            {
+              "query": [
+                {
+                  "part": "pipeline-content\\.json$"
+                },
+                {
+                  "path": "$[*].pipeline.properties.libraryVariables[*].qualifiedId"
+                }
+              ]
+            },
+            {
+              "query": [
+                {
+                  "part": "variables\\.json$"
+                },
+                {
+                  "path": "$[*].library.variables[*].qualifiedId"
+                }
+              ]
+            }
+          ]
+        },
+        []
+      ]
+    }
+  ]
+}

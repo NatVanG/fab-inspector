@@ -1,0 +1,11 @@
+{
+  "library": {
+    "variables": [
+      {
+        "owner": "ops",
+        "name": "maxRetries",
+        "qualifiedId": "ops::maxRetries"
+      }
+    ]
+  }
+}

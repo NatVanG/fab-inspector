@@ -1,10 +1,14 @@
 name: Archive Old Releases
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:  # Manual trigger
 
 jobs:
   archive:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Archive old releases
