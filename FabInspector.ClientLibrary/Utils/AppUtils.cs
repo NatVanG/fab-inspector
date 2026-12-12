@@ -13,7 +13,7 @@ namespace FabInspector.ClientLibrary.Utils
             {
                 if (string.IsNullOrWhiteSpace(url))
                 {
-                    throw new PBIRInspectorException("Path or URL is null or empty.");
+                    throw new FabInspectorException("Path or URL is null or empty.");
                 }
 
                 var isWebUrl = Uri.TryCreate(url, UriKind.Absolute, out var uri)
@@ -23,7 +23,7 @@ namespace FabInspector.ClientLibrary.Utils
 
                 if (!isWebUrl && !isLocalPath)
                 {
-                    throw new PBIRInspectorException($"Path or URL does not exist or is unsupported: {url}");
+                    throw new FabInspectorException($"Path or URL does not exist or is unsupported: {url}");
                 }
 
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -45,16 +45,16 @@ namespace FabInspector.ClientLibrary.Utils
                 }
                 else
                 {
-                    throw new PBIRInspectorException($"Unsupported OS platform for opening: {url}");
+                    throw new FabInspectorException($"Unsupported OS platform for opening: {url}");
                 }
             }
-            catch (PBIRInspectorException)
+            catch (FabInspectorException)
             {
                 throw;
             }
             catch
             {
-                throw new PBIRInspectorException(string.Format("Could not launch browser or file explorer for location \"{0}\".", url));
+                throw new FabInspectorException(string.Format("Could not launch browser or file explorer for location \"{0}\".", url));
             }
         }
 

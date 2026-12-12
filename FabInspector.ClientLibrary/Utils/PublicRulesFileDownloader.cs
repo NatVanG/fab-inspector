@@ -37,11 +37,11 @@ namespace FabInspector.ClientLibrary.Utils
             if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
                 || uri.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(uri.Host)
                 || !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query))
-                throw new PBIRInspectorException("Rules URL must be an absolute HTTPS URL without user information or query strings.");
+                throw new FabInspectorException("Rules URL must be an absolute HTTPS URL without user information or query strings.");
             if (OneLakeRulesFileDownloader.IsOneLakeDfsUrl(uri.AbsoluteUri))
-                throw new PBIRInspectorException("OneLake rules URLs must use the authenticated OneLake downloader.");
+                throw new FabInspectorException("OneLake rules URLs must use the authenticated OneLake downloader.");
             if (!Uri.UnescapeDataString(uri.AbsolutePath).EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-                throw new PBIRInspectorException("Rules URL path must end in .json.");
+                throw new FabInspectorException("Rules URL path must end in .json.");
             return uri;
         }
 
@@ -52,7 +52,7 @@ namespace FabInspector.ClientLibrary.Utils
             for (int redirects = 0; ; redirects++)
             {
                 if (!visited.Add(uri.AbsoluteUri))
-                    throw new PBIRInspectorException("Rules URL redirect loop detected.");
+                    throw new FabInspectorException("Rules URL redirect loop detected.");
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, uri);
                 var response = await client.SendAsync(
@@ -63,10 +63,10 @@ namespace FabInspector.ClientLibrary.Utils
                 using (response)
                 {
                     if (redirects >= MaximumRedirects)
-                        throw new PBIRInspectorException("Rules URL exceeded the redirect limit.");
+                        throw new FabInspectorException("Rules URL exceeded the redirect limit.");
                     var location = response.Headers.Location;
                     if (location == null || !Uri.TryCreate(uri, location, out var redirected))
-                        throw new PBIRInspectorException("Rules URL returned an invalid redirect location.");
+                        throw new FabInspectorException("Rules URL returned an invalid redirect location.");
                     uri = ValidateUrl(redirected.AbsoluteUri);
                 }
             }
@@ -75,14 +75,14 @@ namespace FabInspector.ClientLibrary.Utils
         private static void ValidateResponse(HttpResponseMessage response)
         {
             if (!response.IsSuccessStatusCode)
-                throw new PBIRInspectorException($"Rules URL returned HTTP {(int)response.StatusCode}. Origin authentication is not supported.");
+                throw new FabInspectorException($"Rules URL returned HTTP {(int)response.StatusCode}. Origin authentication is not supported.");
             var encodings = response.Content.Headers.ContentEncoding;
             if (encodings.All(encoding => encoding.Equals("identity", StringComparison.OrdinalIgnoreCase))
                 && response.Content.Headers.ContentLength >= MaximumBytes)
                 throw SizeLimitExceeded();
         }
 
-        private static PBIRInspectorException SizeLimitExceeded()
+        private static FabInspectorException SizeLimitExceeded()
             => new("Rules URL JSON payload must be less than 10 MB (10,000,000 bytes).");
 
         internal static async Task<MemoryStream> DownloadAsync(string url, Action<string>? onProgress = null, HttpClient? client = null)
@@ -97,7 +97,7 @@ namespace FabInspector.ClientLibrary.Utils
                 ValidateResponse(response);
                 if (response.Content.Headers.ContentEncoding.Any(
                     encoding => !encoding.Equals("identity", StringComparison.OrdinalIgnoreCase)))
-                    throw new PBIRInspectorException("Rules URL response uses unsupported content encoding.");
+                    throw new FabInspectorException("Rules URL response uses unsupported content encoding.");
 
                 await using var input = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
                 var output = new MemoryStream();
@@ -124,15 +124,15 @@ namespace FabInspector.ClientLibrary.Utils
             }
             catch (OperationCanceledException) when (timeout.IsCancellationRequested)
             {
-                throw new PBIRInspectorException("Rules URL download timed out.");
+                throw new FabInspectorException("Rules URL download timed out.");
             }
             catch (HttpRequestException)
             {
-                throw new PBIRInspectorException("Could not download rules URL. Check the HTTPS connection and proxy configuration.");
+                throw new FabInspectorException("Could not download rules URL. Check the HTTPS connection and proxy configuration.");
             }
             catch (IOException)
             {
-                throw new PBIRInspectorException("Could not read the rules URL response.");
+                throw new FabInspectorException("Could not read the rules URL response.");
             }
         }
     }

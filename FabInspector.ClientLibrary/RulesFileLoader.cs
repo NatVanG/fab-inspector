@@ -58,22 +58,22 @@ namespace FabInspector.ClientLibrary
 
                 if (inspectionRules == null || inspectionRules.Rules == null || inspectionRules.Rules.Count == 0)
                 {
-                    throw new PBIRInspectorException(string.Format("No rule definitions were found within rules file at \"{0}\".", displayPath));
+                    throw new FabInspectorException(string.Format("No rule definitions were found within rules file at \"{0}\".", displayPath));
                 }
 
                 return inspectionRules;
             }
             catch (System.IO.FileNotFoundException e)
             {
-                throw new PBIRInspectorException(string.Format("Rules file with path \"{0}\" not found.", displayPath), e);
+                throw new FabInspectorException(string.Format("Rules file with path \"{0}\" not found.", displayPath), e);
             }
             catch (System.Text.Json.JsonException e)
             {
-                throw new PBIRInspectorException(string.Format("Could not deserialise rules file with path \"{0}\". Check that the file is valid json and following the correct schema for Fab Inspector rules.", displayPath), e);
+                throw new FabInspectorException(string.Format("Could not deserialise rules file with path \"{0}\". Check that the file is valid json and following the correct schema for Fab Inspector rules.", displayPath), e);
             }
             catch (InvalidOperationException e) when (isOneLakeRulesPath)
             {
-                throw new PBIRInspectorException(string.Format("Could not load rules file from OneLake URL \"{0}\".", displayPath), e);
+                throw new FabInspectorException(string.Format("Could not load rules file from OneLake URL \"{0}\".", displayPath), e);
             }
         }
 

@@ -27,7 +27,7 @@ Alternative to `-rules`. Local path or authenticated OneLake DFS URL to a rules 
 - Normal system/environment-configured web proxies and standard TLS certificate validation are supported. Proxy authentication is separate from origin authentication.
 - Each decoded JSON payload must be strictly less than **10,000,000 bytes (10 MB)**. Downloads use GET without a HEAD preflight: known oversized unencoded responses are rejected from GET headers, and the payload is always size-checked while streaming, including decompressed responses and responses without a declared length.
 - Downloads have a 30-second deadline and at most five redirects. Every redirect must remain HTTPS, end in `.json`, and satisfy the same URL restrictions; redirects into OneLake are rejected.
-- Use trusted rules sources. Private-network HTTPS destinations are permitted; the downloader does not enforce network isolation or sandbox rule execution. Hosts may serve valid JSON with a text/plain or application/octet-stream content type.
+- Use trusted rules sources and review their contents; see [Rules trust and reproducibility](#rules-trust-and-reproducibility). Private-network HTTPS destinations are permitted; the downloader does not enforce network isolation or sandbox rule execution. Hosts may serve valid JSON with a text/plain or application/octet-stream content type.
 
 These download restrictions do not change local-file or authenticated OneLake loading.
 
@@ -117,6 +117,44 @@ Not currently supported.
 Displays all CLI options and short descriptions.
 
 ---
+
+## Rules trust and reproducibility
+
+Treat rules as trusted operational inputs, not inert JSON. Rules can invoke authenticated operators and, when configured, apply patches to inspected artifacts. Review these capabilities before running third-party rules, and use a least-privilege identity for authenticated inspections.
+
+HTTPS protects the download in transit, but checking a URL once does not approve future contents. A publisher update or compromised hosting account can change the rules at the same URL. Download size, timeout, and redirect limits do not establish that the rules are safe.
+
+**Consider keeping reviewed rules files locally in your repository, with a local rules catalog referencing them by relative path.** Commit the catalog and rules together, review updates through pull requests, and run inspections against those checked-out versions. For example:
+
+```text
+Rules\
+  catalog.json
+  baseline.json
+  domain\
+    domain-rules.json
+```
+
+Contents of `Rules\catalog.json`:
+
+```json
+{
+  "name": "Reviewed project rules",
+  "ruleSets": [
+    { "name": "Baseline", "type": "local", "path": "baseline.json" },
+    { "name": "Domain", "type": "local", "path": "domain\\domain-rules.json" }
+  ]
+}
+```
+
+Local relative paths are resolved from the catalog's directory, not the current working directory. From the repository root, run:
+
+```bash
+fab-inspector -fabricitem ".\FabricProject" -rulescatalog ".\Rules\catalog.json" -formats Console
+```
+
+A local catalog that still references public URLs does not pin the referenced rules. Review and store every referenced rules file locally to avoid silently picking up remote changes.
+
+If your workflow must download rules, verify each file against an independently approved SHA-256 hash in your own download step before passing the verified local files to Fab Inspector. Keep expected hashes in trusted, reviewed configuration, not alongside mutable remote content. The URL loader does not currently verify content hashes or signatures. Hash verification establishes that content is unchanged, not that initially approved rules are safe.
 
 ## Examples
 

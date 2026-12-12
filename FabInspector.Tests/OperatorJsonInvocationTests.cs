@@ -1,8 +1,13 @@
 using Json.Logic;
 using Json.More;
+using Azure.Core;
 using FabInspector.Core;
+using FabInspector.Core.Exceptions;
+using FabInspector.Core.Inspection;
 using FabInspector.Operators;
 using Ric.Operators;
+using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NUnit.Framework.Constraints;
@@ -162,6 +167,65 @@ namespace FabInspector.Tests
 
             Assert.That(rule, Is.Not.Null);
             Assert.That(rule, Is.InstanceOf<DfsGetRule>());
+        }
+
+        [TestCase("https://{u}@onelake.dfs.fabric.microsoft.com/test", "example.invalid/")]
+        [TestCase("https://{context-fabricworkspace}@onelake.dfs.fabric.microsoft.com/test", null)]
+        [TestCase("https://user@onelake.dfs.fabric.microsoft.com/test", null)]
+        [TestCase("https://onelake.dfs.fabric.microsoft.com:8443/test", null)]
+        [TestCase("https://onelake.dfs.fabric.microsoft.com.example.invalid/test", null)]
+        [TestCase("http://onelake.dfs.fabric.microsoft.com/test", null)]
+        public void DfsGet_RejectsUnsafeResolvedDestinationBeforeAcquiringToken(string template, string? parameter)
+        {
+            using var handler = new DfsRecordingHandler();
+            using var client = new HttpClient(handler);
+            var credential = new DfsTokenCredential();
+            using var scope = InspectionContextHolder.PushScope(new InspectionContext
+            {
+                HttpClient = client,
+                TokenProvider = new CachingTokenProvider(credential),
+                FabricWorkspaceId = "example.invalid/"
+            });
+            var arguments = new JsonArray(template);
+            if (parameter != null)
+                arguments.Add(parameter);
+            var json = new JsonObject { ["dfsget"] = arguments }.ToJsonString();
+            var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+
+            Assert.That(() => rule!.Apply(null), Throws.TypeOf<FabInspectorException>());
+            Assert.That(credential.RequestCount, Is.Zero);
+            Assert.That(handler.RequestUri, Is.Null);
+        }
+
+        [TestCase("onelake.dfs.fabric.microsoft.com")]
+        [TestCase("westus-onelake.dfs.fabric.microsoft.com")]
+        [TestCase("onelake.dfs.fabric.microsoft.com:443")]
+        public void DfsGet_ResolvesPathParametersAndAuthenticatesApprovedDestination(string host)
+        {
+            using var handler = new DfsRecordingHandler();
+            using var client = new HttpClient(handler);
+            var credential = new DfsTokenCredential();
+            using var scope = InspectionContextHolder.PushScope(new InspectionContext
+            {
+                HttpClient = client,
+                TokenProvider = new CachingTokenProvider(credential),
+                FabricWorkspaceId = "workspace",
+                FabricItem = "item"
+            });
+            var json = new JsonObject
+            {
+                ["dfsget"] = new JsonArray(
+                    $"https://{host}/{{context-fabricworkspace}}/{{context-fabricitem}}/Files/{{file}}",
+                    "history/2026/settings.json")
+            }.ToJsonString();
+            var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+
+            var result = rule!.Apply(null);
+
+            Assert.That(result?["ok"]?.GetValue<bool>(), Is.True);
+            Assert.That(handler.RequestUri, Is.EqualTo(new Uri($"https://{host}/workspace/item/Files/history/2026/settings.json")));
+            Assert.That(handler.Authorization, Is.EqualTo("Bearer test-token"));
+            Assert.That(credential.RequestedScopes, Is.EqualTo(AuthenticationHelper.OneLakeDfsScopes));
         }
 
         [Test]
@@ -627,5 +691,37 @@ namespace FabInspector.Tests
         }
 
         #endregion
+
+        private sealed class DfsRecordingHandler : HttpMessageHandler
+        {
+            public Uri? RequestUri { get; private set; }
+            public string? Authorization { get; private set; }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                RequestUri = request.RequestUri;
+                Authorization = request.Headers.Authorization?.ToString();
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"ok\":true}")
+                });
+            }
+        }
+
+        private sealed class DfsTokenCredential : TokenCredential
+        {
+            public int RequestCount { get; private set; }
+            public string[]? RequestedScopes { get; private set; }
+
+            public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken)
+            {
+                RequestCount++;
+                RequestedScopes = requestContext.Scopes;
+                return new AccessToken("test-token", DateTimeOffset.UtcNow.AddHours(1));
+            }
+
+            public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken)
+                => ValueTask.FromResult(GetToken(requestContext, cancellationToken));
+        }
     }
 }

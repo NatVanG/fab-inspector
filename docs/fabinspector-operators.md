@@ -81,7 +81,7 @@ See also: [18-PBI-apiget-Rules.json](../ExampleRules/18-PBI-apiget-Rules.json), 
 
 Performs an authenticated HTTP GET against the OneLake DFS endpoint and returns the parsed JSON response, or a raw string if the response body is not valid JSON.
 
-The URL must use HTTPS and target a host ending in `.dfs.fabric.microsoft.com`.
+After all context and parameter substitutions, the URL must use HTTPS on port 443, target a host ending in `.dfs.fabric.microsoft.com`, and contain no user information (`user@host`). The resolved destination is validated before acquiring a token or sending a request. Regional OneLake hosts and nested paths in parameter values are supported.
 
 | Parameter | Type | Description |
 |---|---|---|

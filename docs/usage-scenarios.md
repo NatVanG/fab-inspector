@@ -15,6 +15,8 @@ Rules catalog examples are available at [ExampleRules/23-RulesCatalog.json](../E
 
 Single rules files and catalog ruleset references of type `url` can also use direct anonymous HTTPS `.json` URLs, including through a system/configured corporate web proxy. Catalog files themselves remain local or OneLake-hosted. HTTPS payloads must be less than 10 MB (10,000,000 bytes); query strings and origin authentication are not supported. Use trusted rules sources. See the [CLI reference](cli-reference.md) for the HTTPS download policy.
 
+For repeatable, reviewed inspections, consider keeping rules files locally in your repository and referencing them by relative path from a local rules catalog. Commit and review the catalog and all referenced rules together; a public URL can serve different content on a later run. See [Rules trust and reproducibility](cli-reference.md#rules-trust-and-reproducibility) for an example and integrity-verification guidance.
+
 ## 1. Local Fabric item definitions + local rules + local output
 
 Use this when developing rules or validating item definitions on your machine before committing code. Output formats: `Console`, `JSON`, `HTML`.
@@ -52,6 +54,40 @@ Typical command (Azure DevOps):
 ```bash
 fab-inspector -fabricitem "./FabricProject" -rules "./Rules/ci-rules.json" -formats "ADO"
 ```
+
+### Using a repository-local rules catalog
+
+Keep the catalog and its reviewed rules files in the same repository. For example:
+
+```text
+Rules\
+  catalog.json
+  ci-rules.json
+  domain\
+    domain-rules.json
+```
+
+Use this JSON for `Rules\catalog.json`:
+
+```json
+{
+  "name": "Reviewed project rules",
+  "ruleSets": [
+    { "name": "CI baseline", "type": "local", "path": "ci-rules.json" },
+    { "name": "Domain checks", "type": "local", "path": "domain\\domain-rules.json" }
+  ]
+}
+```
+
+Relative ruleset paths are resolved from the directory containing the catalog, not the current working directory. Here they resolve to `Rules\ci-rules.json` and `Rules\domain\domain-rules.json`. Each referenced file must contain a normal rules definition with a `rules` array.
+
+Run from the repository root (PowerShell):
+
+```powershell
+fab-inspector -fabricitem ".\FabricProject" -rulescatalog ".\Rules\catalog.json" -formats "ADO"
+```
+
+Use `-rulescatalog` instead of `-rules`, not both. Commit the catalog and all referenced rules files together so rule updates are reviewed and CI uses the checked-out versions without downloading remote rules.
 
 ## 3. Workspace-scoped: all items in a Fabric workspace
 
