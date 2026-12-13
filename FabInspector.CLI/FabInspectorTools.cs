@@ -2,8 +2,9 @@ using System.ComponentModel;
 using System.Text.Json;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using FabInspector.Fabric;
+using Ric.Core.Output;
 using ModelContextProtocol.Server;
 
 [McpServerToolType]

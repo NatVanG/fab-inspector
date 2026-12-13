@@ -1,9 +1,9 @@
 using Json.Logic;
 using Json.More;
 using Azure.Core;
-using FabInspector.Core;
-using FabInspector.Core.Exceptions;
-using FabInspector.Core.Inspection;
+using Ric.Core;
+using Ric.Core.Exceptions;
+using Ric.Core.Inspection;
 using FabInspector.Operators;
 using Ric.Operators;
 using System.Net;
@@ -180,7 +180,7 @@ namespace FabInspector.Tests
             using var handler = new DfsRecordingHandler();
             using var client = new HttpClient(handler);
             var credential = new DfsTokenCredential();
-            using var scope = InspectionContextHolder.PushScope(new InspectionContext
+            using var scope = InspectionContextHolder.PushScope(new FabricInspectionContext
             {
                 HttpClient = client,
                 TokenProvider = new CachingTokenProvider(credential),
@@ -192,7 +192,7 @@ namespace FabInspector.Tests
             var json = new JsonObject { ["dfsget"] = arguments }.ToJsonString();
             var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
 
-            Assert.That(() => rule!.Apply(null), Throws.TypeOf<FabInspectorException>());
+            Assert.That(() => rule!.Apply(null), Throws.TypeOf<InspectionException>());
             Assert.That(credential.RequestCount, Is.Zero);
             Assert.That(handler.RequestUri, Is.Null);
         }
@@ -205,7 +205,7 @@ namespace FabInspector.Tests
             using var handler = new DfsRecordingHandler();
             using var client = new HttpClient(handler);
             var credential = new DfsTokenCredential();
-            using var scope = InspectionContextHolder.PushScope(new InspectionContext
+            using var scope = InspectionContextHolder.PushScope(new FabricInspectionContext
             {
                 HttpClient = client,
                 TokenProvider = new CachingTokenProvider(credential),

@@ -10,12 +10,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="FabInspector.Fabric" />
     <PackageReference Include="JsonLogic" Version="6.0.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FabInspector.Core\FabInspector.Core.csproj" />
+    <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
+    <ProjectReference Include="..\FabInspector.Fabric\FabInspector.Fabric.csproj" />
   </ItemGroup>
 
 </Project>

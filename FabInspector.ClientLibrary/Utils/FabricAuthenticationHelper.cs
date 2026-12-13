@@ -1,6 +1,6 @@
 using Azure.Core;
 using Azure.Identity;
-using FabInspector.Core;
+using Ric.Core;
 
 namespace FabInspector.ClientLibrary.Utils
 {

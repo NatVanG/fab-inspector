@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FabInspector.Core\FabInspector.Core.csproj" />
+    <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,9 +1,9 @@
 using Azure.Core;
 using FabInspector.ClientLibrary.Output;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Output;
 using System.Net.Http;
 using System.Text.Json.Nodes;
 
@@ -34,6 +34,7 @@ namespace FabInspector.ClientLibrary
         private int _errorCount;
         private int _warningCount;
         private readonly HttpClient _httpClient;
+        private readonly IFabricFileSystemFactory _fileSystemFactory;
         private ITokenProvider? _tokenProvider;
 
         public int ErrorCount => _errorCount;
@@ -43,9 +44,12 @@ namespace FabInspector.ClientLibrary
 
         public InspectionEngine() : this(new HttpClient()) { }
 
-        public InspectionEngine(HttpClient httpClient)
+        public InspectionEngine(HttpClient httpClient) : this(httpClient, new FabricFileSystemFactory()) { }
+
+        public InspectionEngine(HttpClient httpClient, IFabricFileSystemFactory fileSystemFactory)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
+            _fileSystemFactory = fileSystemFactory ?? throw new ArgumentNullException(nameof(fileSystemFactory));
         }
 
         /// <summary>
@@ -153,7 +157,7 @@ namespace FabInspector.ClientLibrary
                 RulesFilePath = PublicRulesFileDownloader.DisplayPath(args.RulesFilePath),
                 RulesCatalogPath = args.RulesCatalogPath,
                 Verbose = args.Verbose,
-                Results = testResults
+                Results = testResults.Cast<RuleSetTestResult>()
             };
         }
 
@@ -179,7 +183,7 @@ namespace FabInspector.ClientLibrary
                 RulesFilePath = PublicRulesFileDownloader.DisplayPath(args.RulesFilePath),
                 RulesCatalogPath = args.RulesCatalogPath,
                 Verbose = args.Verbose,
-                Results = testResults
+                Results = testResults.Cast<RuleSetTestResult>()
             };
         }
 
@@ -280,7 +284,7 @@ namespace FabInspector.ClientLibrary
             // NullTokenProvider.Instance: it only throws if a remote operator
             // actually tries to acquire a token, leaving file-based operators free
             // to run without authentication.
-            var inspectionContext = new InspectionContext
+            var inspectionContext = new FabricInspectionContext
             {
                 HttpClient = _httpClient,
                 FabricWorkspaceId = args.FabricWorkspaceId ?? string.Empty,
@@ -606,12 +610,7 @@ namespace FabInspector.ClientLibrary
                 results = await RunSingleThreadedAsync(ruleSet.Rules, registries, fileSystem).ConfigureAwait(false) ?? Enumerable.Empty<TestResult>();
             }
 
-            return results.Select(result =>
-            {
-                result.RuleSetName = ruleSet.Name;
-                result.RuleSetPath = ruleSet.SourcePath;
-                return result;
-            });
+            return results.Select(result => new RuleSetTestResult(result, ruleSet.Name, ruleSet.SourcePath));
         }
 
         private void SetPartContext()
@@ -636,21 +635,10 @@ namespace FabInspector.ClientLibrary
             return ruleBuckets;
         }
 
-        private async Task<IFabricFileSystem> CreateFileSystemAsync()
+        private Task<IFabricFileSystem> CreateFileSystemAsync()
         {
-            if (!string.IsNullOrWhiteSpace(_args!.FabricWorkspaceId))
-            {
-                if (_tokenProvider == null)
-                {
-                    throw new InvalidOperationException("Authentication credential is required for Fabric workspace access.");
-                }
-
-                return string.IsNullOrWhiteSpace(_args!.FabricItem)
-                    ? new FabricRemoteFileSystem(_args!.FabricWorkspaceId, _tokenProvider, _httpClient)
-                    : await FabricRemoteFileSystem.CreateItemScopedAsync(_args!.FabricWorkspaceId, _args!.FabricItem, _tokenProvider, _httpClient).ConfigureAwait(false);
-            }
-
-            return new FabricLocalFileSystem(_args!.FabricItem ?? string.Empty);
+            return _fileSystemFactory.CreateAsync(_args!.FabricWorkspaceId, _args.FabricItem,
+                _tokenProvider, _httpClient);
         }
 
         private FabricRemoteFileSystem? SubscribeToProgressEvents(IFabricFileSystem fileSystem)
@@ -673,7 +661,7 @@ namespace FabInspector.ClientLibrary
 
         private async Task<IEnumerable<TestResult>> RunInspectionAsync(InspectionRules rules, IEnumerable<JsonLogicOperatorRegistry> registries, IFabricFileSystem fileSystem)
         {
-            var insp = new Inspector(rules, registries, fileSystem);
+            var insp = new Inspector(rules.Rules, registries, fileSystem);
             try
             {
                 insp.MessageIssued += Insp_MessageIssued;

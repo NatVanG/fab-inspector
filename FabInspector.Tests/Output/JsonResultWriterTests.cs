@@ -1,6 +1,6 @@
 using FabInspector.ClientLibrary.Output;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 using System.Text.Json;
 
 namespace FabInspector.Tests.Output
@@ -58,6 +58,22 @@ namespace FabInspector.Tests.Output
             var testRun = JsonSerializer.Deserialize<TestRun>(context.JsonTestRun);
             Assert.That(testRun, Is.Not.Null);
             Assert.That(testRun!.Results.Count(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task WriteAsync_PreservesResultIdentityAndRulesetProvenance()
+        {
+            var original = new TestResult { RuleName = "R1", Message = "ok", Pass = true };
+            var projected = new RuleSetTestResult(original, "baseline", "rules.json");
+            var context = CreateContext([projected]);
+
+            await new JsonResultWriter().WriteAsync(context);
+
+            using var json = JsonDocument.Parse(context.JsonTestRun);
+            var result = json.RootElement.GetProperty("Results")[0];
+            Assert.That(result.GetProperty("Id").GetGuid(), Is.EqualTo(original.Id));
+            Assert.That(result.GetProperty("RuleSetName").GetString(), Is.EqualTo("baseline"));
+            Assert.That(result.GetProperty("RuleSetPath").GetString(), Is.EqualTo("rules.json"));
         }
 
         [Test]

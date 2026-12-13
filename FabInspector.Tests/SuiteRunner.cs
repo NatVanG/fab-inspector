@@ -23,9 +23,9 @@
 using FabInspector.Operators;
 using Microsoft.Extensions.DependencyInjection;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Exceptions;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Exceptions;
+using Ric.Core.Output;
 using Ric.Operators;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -387,7 +387,7 @@ public class SuiteRunner
 
             var testSuite = JsonSerializer.Deserialize<JsonLogicTestSuite>(content);
             var inspectionRules = new InspectionRules();
-            var rules = testSuite!.Tests.Select(t => new FabInspector.Core.Rule() { Name = t.Logic, PathErrorWhenNoMatch = false, Test = new FabInspector.Core.Test() { Logic = t.Logic!, Data = t.Data!, Expected = t.Expected! } });
+            var rules = testSuite!.Tests.Select(t => new Ric.Core.Rule() { Name = t.Logic, ItemType = "report_deprecated", PathErrorWhenNoMatch = false, Test = new Ric.Core.Test() { Logic = t.Logic!, Data = t.Data!, Expected = t.Expected! } });
             inspectionRules.Rules = rules.ToList();
 
             return Suite(PBIPFilePath, inspectionRules);
@@ -478,7 +478,7 @@ public class SuiteRunner
             throw new InvalidDataException($"Rules file could not be loaded: {RulesFilePath}");
         }
 
-        Inspector insp = new Inspector(rules, registries, fileSystem);
+        Inspector insp = new Inspector(rules.Rules, registries, fileSystem);
         var testResults = insp.Inspect();
 
         return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
@@ -491,7 +491,7 @@ public class SuiteRunner
         var sp = InitServiceProvider();
         var registries = sp.GetRequiredService<IEnumerable<JsonLogicOperatorRegistry>>();
         var fileSystem = new FabricLocalFileSystem(PBIPFilePath);
-        Inspector insp = new Inspector(inspectionRules, registries, fileSystem);
+        Inspector insp = new Inspector(inspectionRules.Rules, registries, fileSystem);
         var testResults = insp.Inspect();
 
         return testResults.Select(t => new TestCaseData(t) { TestName = t.RuleName });
@@ -503,11 +503,11 @@ public class SuiteRunner
         var invalidPath = @"Files\pbip\missing-fixture.pbip";
         var rules = JsonUtils.DeserialiseFromPath<InspectionRules>(ResolveTestPath(@"Files\Base-rules.json"))!;
 
-        Assert.Throws<FabInspectorException>(() =>
+        Assert.Throws<InspectionException>(() =>
         {
             Suite(invalidPath, @"Files\Base-rules.json").ToArray();
         });
-        Assert.Throws<FabInspectorException>(() =>
+        Assert.Throws<InspectionException>(() =>
         {
             Suite(invalidPath, rules).ToArray();
         });

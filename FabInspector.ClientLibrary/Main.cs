@@ -1,6 +1,7 @@
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using FabInspector.ClientLibrary.Output;
+using Ric.Core;
+using Ric.Core.Output;
 using System.Net.Http;
 
 namespace FabInspector.ClientLibrary
@@ -25,6 +26,7 @@ namespace FabInspector.ClientLibrary
         private static int _errorCount = 0;
         private static int _warningCount = 0;
         private static readonly HttpClient _httpClient = new HttpClient();
+        private static readonly IFabricFileSystemFactory _fileSystemFactory = new FabricFileSystemFactory();
         private static ITokenProvider? _tokenProvider = null;
 
         public static int ErrorCount => _errorCount;
@@ -74,7 +76,7 @@ namespace FabInspector.ClientLibrary
         {
             _args = args;
 
-            var engine = new InspectionEngine(_httpClient);
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
             try
             {
@@ -94,7 +96,7 @@ namespace FabInspector.ClientLibrary
         {
             _args = args;
 
-            var engine = new InspectionEngine(_httpClient);
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
             try
             {
@@ -114,7 +116,7 @@ namespace FabInspector.ClientLibrary
         {
             _args = args;
 
-            var engine = new InspectionEngine(_httpClient);
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
             try
             {
@@ -141,7 +143,7 @@ namespace FabInspector.ClientLibrary
             _args = args;
             _tokenProvider = tokenProvider;
 
-            var engine = new InspectionEngine(_httpClient);
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
             return await engine.RunAndReturnResultsAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
         }

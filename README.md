@@ -100,7 +100,8 @@ For exact image identity in CI, pin the registry digest (`ghcr.io/natvang/fab-in
 | [Examples Index](docs/examples-index.md) | Catalog of rule files in ExampleRules by use case |
 | [Ric Operators](docs/Ric-Operators.md) | Local/query/transformation/file-system operators |
 | [FabInspector Operators](docs/FabInspector-Operators.md) | API, DAX, SQL, and DFS operators |
-| [Architecture](FabInspector.Core/Architecture.md) | Inspection engine and DI/concurrency internals |
+| [Architecture](docs/architecture.md) | Inspection engine and DI/concurrency internals |
+| [Building an inspector](docs/building-an-inspector.md) | Implementing a platform on Ric.Core |
 
 ## Base Rules
 

@@ -1,5 +1,5 @@
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 using FabInspector.WinImageLibrary.Drawing;
 using System;
 using System.Collections.Generic;

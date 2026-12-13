@@ -1,4 +1,4 @@
-using FabInspector.Core;
+using Ric.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,12 +19,12 @@ namespace FabInspector.ClientLibrary.Utils
             return Deserialise<T>(jsonString);
         }
 
-        public static T? DeserialiseFromPath<T>(string path, IFabricFileSystem? fileSystem)
+        public static T? DeserialiseFromPath<T>(string path, IFileSystem fileSystem)
         {
-            var fs = fileSystem ?? new FabricLocalFileSystem();
-            if (!fs.FileExists(path)) throw new FileNotFoundException(string.Format("Path \"{0}\" was not found", path));
+            ArgumentNullException.ThrowIfNull(fileSystem);
+            if (!fileSystem.FileExists(path)) throw new FileNotFoundException(string.Format("Path \"{0}\" was not found", path));
 
-            string jsonString = fs.ReadAllText(path);
+            string jsonString = fileSystem.ReadAllText(path);
 
             return Deserialise<T>(jsonString);
         }

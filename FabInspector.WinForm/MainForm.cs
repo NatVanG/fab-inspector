@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
+using Ric.Core;
+using FabInspector.Fabric;
 using FabInspector.Operators;
 using Ric.Operators;
 
@@ -131,9 +132,9 @@ namespace FabInspector.WinForm
             Clear();
         }
 
-        private void Main_MessageIssued(object? sender, FabInspector.Core.MessageIssuedEventArgs e)
+        private void Main_MessageIssued(object? sender, Ric.Core.MessageIssuedEventArgs e)
         {
-            if (e.MessageType == FabInspector.Core.MessageTypeEnum.Dialog)
+            if (e.MessageType == Ric.Core.MessageTypeEnum.Dialog)
             {
                 // Must show dialog on the UI thread for proper modality.
                 // The event may fire from a thread pool thread after Task.Run offloading.

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using FabInspector.ImageLibrary;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 using System;
 
 namespace FabInspector.Tests

@@ -1,9 +1,9 @@
 using Azure.Core;
 using FabInspector.Operators;
 using NUnit.Framework;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Output;
 using Ric.Operators;
 using System.Net;
 using System.Net.Http;
@@ -249,14 +249,14 @@ public class OperatorProgressReportingTests
             ]
         };
 
-        var inspector = new Inspector(rules, Registries, fileSystem);
+        var inspector = new Inspector(rules.Rules, Registries, fileSystem);
         var messages = new List<string>();
         inspector.MessageIssued += (_, args) => messages.Add(args.Message);
 
         // Operators read their HttpClient/TokenProvider/FabricWorkspaceId/FabricItem
         // from InspectionContextHolder.Current. Build the ambient context from the
         // per-test fixture fields set by the calling test.
-        var ambient = new InspectionContext
+        var ambient = new FabricInspectionContext
         {
             HttpClient = _httpClient ?? new HttpClient(),
             FabricWorkspaceId = _fabricWorkspaceId ?? string.Empty,

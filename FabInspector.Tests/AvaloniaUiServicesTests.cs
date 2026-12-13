@@ -1,5 +1,5 @@
 using FabInspector.AvaloniaUI;
-using FabInspector.Core;
+using Ric.Core;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 

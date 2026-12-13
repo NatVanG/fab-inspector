@@ -1,21 +1,21 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using FabInspector.Core.Exceptions;
+using Ric.Core.Exceptions;
 
 namespace FabInspector.Operators;
 
 /// <summary>
 /// Handles the `dfsget` operation.
-/// Requires <see cref="FabInspector.Core.Inspection.InspectionContext.HttpClient"/>.
+/// Requires <see cref="FabricInspectionContext.HttpClient"/>.
 /// Expects an HTTPS OneLake DFS absolute URL as the first parameter.
 /// </summary>
 [Operator("dfsget")]
@@ -48,7 +48,7 @@ public class DfsGetRule : Json.Logic.Rule
         if (string.IsNullOrWhiteSpace(urlTemplate))
             throw new JsonLogicException("The dfsget rule requires a non-empty DFS URL template.");
 
-        var ctx = InspectionContextHolder.Require("dfsget");
+        var ctx = FabricInspectionContext.Require("dfsget");
         var httpClient = ctx.HttpClient;
 
         var workspaceId = ctx.FabricWorkspaceId;
@@ -82,7 +82,7 @@ public class DfsGetRule : Json.Logic.Rule
             !resolvedUri.IsDefaultPort ||
             !string.IsNullOrEmpty(resolvedUri.UserInfo))
         {
-            throw new FabInspectorException("The dfsget rule requires the resolved URL to be an HTTPS OneLake DFS absolute URL on port 443 without user information.");
+            throw new InspectionException("The dfsget rule requires the resolved URL to be an HTTPS OneLake DFS absolute URL on port 443 without user information.");
         }
 
         var progressTarget = GetProgressTarget(resolvedUri.AbsoluteUri);

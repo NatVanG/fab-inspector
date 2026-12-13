@@ -1,6 +1,6 @@
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using Json.Logic;
 using Json.More;
 using Microsoft.Data.SqlClient;
@@ -60,14 +60,14 @@ public class SqlQueryRule : Json.Logic.Rule
 
         var workspaceId = WorkspaceId.Apply(data, contextData)?.Stringify();
         workspaceId = workspaceId!.Equals(Utils.Constants.ContextFabricWorkspace, StringComparison.OrdinalIgnoreCase)
-            ? InspectionContextHolder.Require("sqlquery").FabricWorkspaceId
+            ? FabricInspectionContext.Require("sqlquery").FabricWorkspaceId
             : workspaceId;
         if (string.IsNullOrWhiteSpace(workspaceId) || !Guid.TryParse(workspaceId, out _))
             throw new InvalidOperationException("WorkspaceId is not configured.");
 
         var lakehouseId = FabricItem.Apply(data, contextData)?.Stringify();
         lakehouseId = lakehouseId!.Equals(Utils.Constants.ContextFabricItem, StringComparison.OrdinalIgnoreCase)
-            ? InspectionContextHolder.Require("sqlquery").FabricItem
+            ? FabricInspectionContext.Require("sqlquery").FabricItem
             : lakehouseId;
         if (string.IsNullOrWhiteSpace(lakehouseId) || !Guid.TryParse(lakehouseId, out _))
             throw new InvalidOperationException("Fabric item must be a Lakehouse ID.");
@@ -75,7 +75,7 @@ public class SqlQueryRule : Json.Logic.Rule
         var refreshMetadata = ResolveOptionalBooleanParameter(RefreshMetadata, "refreshMetadata", data, contextData, defaultValue: false);
         var recreateTables = ResolveOptionalBooleanParameter(RecreateTables, "recreateTables", data, contextData, defaultValue: false);
 
-        var ctx = InspectionContextHolder.Require("sqlquery");
+        var ctx = FabricInspectionContext.Require("sqlquery");
         var httpClient = ctx.HttpClient;
         var tokenProvider = ctx.TokenProvider;
 

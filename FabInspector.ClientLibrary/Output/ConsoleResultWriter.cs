@@ -1,4 +1,4 @@
-using FabInspector.Core;
+using Ric.Core;
 
 namespace FabInspector.ClientLibrary.Output
 {
@@ -10,7 +10,8 @@ namespace FabInspector.ClientLibrary.Output
             {
                 //TODO: use Test log type json property instead
                 var msgType = result.Pass ? MessageTypeEnum.Information : result.LogType;
-                var ruleSetName = string.IsNullOrWhiteSpace(result.RuleSetName) ? "Unknown" : result.RuleSetName;
+                var name = (result as RuleSetTestResult)?.RuleSetName;
+                var ruleSetName = string.IsNullOrWhiteSpace(name) ? "Unknown" : name;
                 var message = string.Concat("[Ruleset: ", ruleSetName, "] ", result.Message);
                 context.OnItemMessage(result.ItemPath ?? string.Empty, msgType, message);
             }

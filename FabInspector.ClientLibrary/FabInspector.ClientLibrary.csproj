@@ -9,13 +9,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="FabInspector.Fabric" />
     <InternalsVisibleTo Include="FabInspector.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FabInspector.Operators\FabInspector.Operators.csproj" />
-    <ProjectReference Include="..\FabInspector.Core\FabInspector.Core.csproj" />
-    <ProjectReference Include="..\Ric.Operators\Ric.Operators.csproj" />
+    <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
+    <ProjectReference Include="..\FabInspector.Fabric\FabInspector.Fabric.csproj" />
   </ItemGroup>
 
   <ItemGroup>

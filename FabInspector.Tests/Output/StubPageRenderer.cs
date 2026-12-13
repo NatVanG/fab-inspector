@@ -1,5 +1,5 @@
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 
 namespace FabInspector.Tests.Output
 {

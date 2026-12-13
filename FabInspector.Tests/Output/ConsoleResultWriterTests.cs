@@ -1,6 +1,6 @@
 using FabInspector.ClientLibrary.Output;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 
 namespace FabInspector.Tests.Output
 {
@@ -117,8 +117,8 @@ namespace FabInspector.Tests.Output
         {
             var results = new List<TestResult>
             {
-                new() { RuleName = "R1", Message = "first", Pass = false, LogType = MessageTypeEnum.Error, RuleSetName = "Org baseline" },
-                new() { RuleName = "R2", Message = "second", Pass = false, LogType = MessageTypeEnum.Warning, RuleSetName = null }
+                new RuleSetTestResult { RuleName = "R1", Message = "first", Pass = false, LogType = MessageTypeEnum.Error, RuleSetName = "Org baseline" },
+                new RuleSetTestResult { RuleName = "R2", Message = "second", Pass = false, LogType = MessageTypeEnum.Warning, RuleSetName = null }
             };
 
             var itemMessages = new List<(string ItemPath, MessageTypeEnum Type, string Message)>();

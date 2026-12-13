@@ -1,4 +1,5 @@
-using FabInspector.Core;
+using Ric.Core;
+using FabInspector.Fabric;
 using FabInspector.ImageLibrary;
 using FabInspector.Operators;
 using Microsoft.Extensions.DependencyInjection;

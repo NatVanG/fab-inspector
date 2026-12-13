@@ -5,9 +5,9 @@ using Azure.Core;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Hosting;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Output;
 using FabInspector.Operators;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +33,10 @@ public class DiRefactorTests
         Assert.That(returned, Is.SameAs(services));
         Assert.That(fromRoot2, Is.SameAs(fromRoot1));
         Assert.That(fromScope, Is.SameAs(fromRoot1));
+        Assert.That(provider.GetRequiredService<IFabricFileSystemFactory>(), Is.TypeOf<FabricFileSystemFactory>());
+        var firstEngine = provider.GetRequiredService<InspectionEngine>();
+        var secondEngine = provider.GetRequiredService<InspectionEngine>();
+        Assert.That(firstEngine, Is.Not.SameAs(secondEngine));
     }
 
     [Test]
@@ -115,9 +119,28 @@ public class DiRefactorTests
             ]
         };
 
-        _ = new Inspector(rules, Array.Empty<JsonLogicOperatorRegistry>(), fileSystem);
+        _ = new Inspector(rules.Rules, Array.Empty<JsonLogicOperatorRegistry>(), fileSystem);
 
         Assert.That(fileSystem.ScopedItemTypes, Is.EquivalentTo(["json", "report"]));
+    }
+
+    [Test]
+    public void RuleFile_MissingItemTypeUsesFabricDefaultWithoutReplacingExplicitValues()
+    {
+        const string json = """
+            {"rules":[
+              {"name":"omitted","test":[true,true]},
+              {"name":"empty","itemtype":"","test":[true,true]},
+              {"name":"null","itemtype":null,"test":[true,true]}
+            ]}
+            """;
+
+        var rules = JsonUtils.Deserialise<InspectionRules>(json)!.Rules;
+
+        Assert.That(rules[0].ItemType, Is.EqualTo("report_deprecated"));
+        Assert.That(rules[1].ItemType, Is.Empty);
+        Assert.That(rules[2].ItemType, Is.Null);
+        Assert.That(new Rule { Name = "neutral", Test = new Test() }.ItemType, Is.Empty);
     }
 
     [Test]
@@ -188,9 +211,14 @@ public class DiRefactorTests
                 AuthMethod = "local"
             };
 
-            var engine = new InspectionEngine();
+            using var httpClient = new HttpClient();
+            var factory = new RecordingFileSystemFactory();
+            var engine = new InspectionEngine(httpClient, factory);
             var discovered = await engine.DiscoverRulesAsync(args);
 
+            Assert.That(factory.Calls, Is.EqualTo(1));
+            Assert.That(factory.Item, Is.EqualTo(itemDir));
+            Assert.That(factory.HttpClient, Is.SameAs(httpClient));
             Assert.That(discovered.Rules.Select(_ => _.Name), Is.EquivalentTo(new[]
             {
                 "None Rule",
@@ -303,8 +331,9 @@ public class DiRefactorTests
         }
     }
 
-    [Test]
-    public async Task InspectionEngine_RunAndReturnResultsAsync_IsolatesPerRunStateAcrossConcurrentEngines()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InspectionEngine_RunAndReturnResultsAsync_IsolatesPerRunStateAcrossConcurrentEngines(bool parallel)
     {
         var registries = new[]
         {
@@ -321,9 +350,13 @@ public class DiRefactorTests
         {
             var args1 = CreateLocalArgs(itemPath, rulesPath1);
             var args2 = CreateLocalArgs(itemPath, rulesPath2);
+            args1.ParallelString = parallel.ToString();
+            args2.ParallelString = parallel.ToString();
 
-            var engine1 = new InspectionEngine(CreateHttpClient(CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[1]}")));
-            var engine2 = new InspectionEngine(CreateHttpClient(CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[2]}")));
+            var factory1 = new RecordingFileSystemFactory();
+            var factory2 = new RecordingFileSystemFactory();
+            var engine1 = new InspectionEngine(CreateHttpClient(CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[1]}")), factory1);
+            var engine2 = new InspectionEngine(CreateHttpClient(CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[2]}")), factory2);
 
             var tokenProvider = new CachingTokenProvider(new FakeTokenCredential());
             var renderer = new NoOpReportPageWireframeRenderer();
@@ -340,6 +373,10 @@ public class DiRefactorTests
             Assert.That(results2, Has.Count.EqualTo(1));
             Assert.That(results1[0].Pass, Is.True);
             Assert.That(results2[0].Pass, Is.True);
+            Assert.That(factory1.Calls, Is.EqualTo(1));
+            Assert.That(factory2.Calls, Is.EqualTo(1));
+            Assert.That(factory1.Item, Is.EqualTo(itemPath));
+            Assert.That(factory2.Item, Is.EqualTo(itemPath));
             Assert.That(engine1.ErrorCount, Is.EqualTo(0));
             Assert.That(engine2.ErrorCount, Is.EqualTo(0));
             Assert.That(engine1.WarningCount, Is.EqualTo(0));
@@ -365,9 +402,25 @@ public class DiRefactorTests
         return args;
     }
 
+    private sealed class RecordingFileSystemFactory : IFabricFileSystemFactory
+    {
+        public int Calls { get; private set; }
+        public string? Item { get; private set; }
+        public HttpClient? HttpClient { get; private set; }
+
+        public Task<IFabricFileSystem> CreateAsync(string? workspaceId, string? item,
+            ITokenProvider? tokenProvider, HttpClient httpClient)
+        {
+            Calls++;
+            Item = item;
+            HttpClient = httpClient;
+            return Task.FromResult<IFabricFileSystem>(new FabricLocalFileSystem(item ?? string.Empty));
+        }
+    }
+
     private static InspectionContext CreateAmbientContext(string workspaceId)
     {
-        return new InspectionContext
+        return new FabricInspectionContext
         {
             HttpClient = new HttpClient(),
             FabricWorkspaceId = workspaceId,

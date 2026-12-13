@@ -40,6 +40,8 @@
   <ItemGroup>
     <ProjectReference Include="..\FabInspector.ImageLibrary\FabInspector.ImageLibrary.csproj" />
     <ProjectReference Include="..\FabInspector.ClientLibrary\FabInspector.ClientLibrary.csproj" />
+    <ProjectReference Include="..\FabInspector.Operators\FabInspector.Operators.csproj" />
+    <ProjectReference Include="..\Ric.Operators\Ric.Operators.csproj" />
   </ItemGroup>
 
   <ItemGroup>

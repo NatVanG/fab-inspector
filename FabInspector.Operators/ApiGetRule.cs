@@ -1,8 +1,8 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -13,7 +13,7 @@ namespace FabInspector.Operators;
 
 /// <summary>
 /// Handles the `apiget` operation.
-/// Requires <see cref="FabInspector.Core.Inspection.InspectionContext.HttpClient"/>
+/// Requires <see cref="FabricInspectionContext.HttpClient"/>
 /// </summary>
 [Operator("apiget")]
 [JsonConverter(typeof(ApiGetJsonConverter))]
@@ -54,7 +54,7 @@ public class ApiGetRule : Json.Logic.Rule
         if (string.IsNullOrWhiteSpace(urlTemplate))
             throw new JsonLogicException("The apiget rule requires a non-empty URL template");
 
-        var ctx = InspectionContextHolder.Require("apiget");
+        var ctx = FabricInspectionContext.Require("apiget");
         var httpClient = ctx.HttpClient;
         var tokenProvider = ctx.TokenProvider;
 

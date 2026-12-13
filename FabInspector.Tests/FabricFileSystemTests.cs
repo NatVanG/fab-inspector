@@ -1,4 +1,4 @@
-using FabInspector.Core;
+using Ric.Core;
 using FabInspector.ClientLibrary.Utils;
 using System.Net;
 using System.Text;
