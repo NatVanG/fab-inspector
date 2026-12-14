@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No changes have been recorded for this version.
+
+## [4.2.0] - 2026-12-14
+
+### Breaking
+- Renamed the `FabInspector.Core` project, assembly, and namespaces to `Ric.Core` without a compatibility shim. Fabric-specific types have moved to `FabInspector.Fabric`.
+
+### Added
+- Added support for renewable federated assertions for library hosts.
+
+### Changed
+- Separated Fabric routing, item queries, storage, and credential construction into `FabInspector.Fabric`; rule loading and catalog orchestration remain in `FabInspector.ClientLibrary`.
+- The Avalonia desktop app now reuses its interactive authentication provider across runs in the current app session, avoiding repeated sign-in prompts when the cached token remains valid. Local runs remain unauthenticated, and credentials are not persisted across app restarts.
+
+## [4.1.0] - 2026-12-14
+
 ### Added
 - Support for anonymous HTTPS `.json` rules files and catalog ruleset URLs, with URL validation, a strict 10 MB payload limit, bounded redirects, download timeouts, and progress messages. Local and authenticated OneLake loading remain unchanged.
 - The framework-dependent CLI now runs on the [.NET 11 runtime](https://dotnet.microsoft.com/download/dotnet/11.0) when .NET 10 is not installed (`RollForward=Major`). It still targets .NET 10 (LTS) and prefers the .NET 10 runtime when present.

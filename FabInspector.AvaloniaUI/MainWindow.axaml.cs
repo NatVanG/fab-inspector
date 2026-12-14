@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly ServiceProvider _serviceProvider;
     private readonly IReportPageWireframeRenderer _pageRenderer;
     private readonly IEnumerable<JsonLogicOperatorRegistry> _registries;
+    private readonly InteractiveTokenProviderCache _tokenProviders = new(FabricTokenProviderFactory.CreateLazy);
     private bool _syncingRulesInputs;
 
     public MainWindow()
@@ -270,7 +271,7 @@ public partial class MainWindow : Window
                 ParallelCheckBox.IsChecked == true,
                 JsonOutputCheckBox.IsChecked == true,
                 HtmlOutputCheckBox.IsChecked == true);
-            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
+            var tokenProvider = _tokenProviders.GetProvider(args.ToFabricAuthenticationOptions());
             var errorsBeforeRun = Main.ErrorCount;
             await Main.Run(args, tokenProvider, _pageRenderer, _registries);
 
