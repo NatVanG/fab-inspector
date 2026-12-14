@@ -83,6 +83,8 @@ docker pull ghcr.io/natvang/fab-inspector:vX.Y.Z  # Replace vX.Y.Z with a publis
 docker pull ghcr.io/natvang/fab-inspector:latest
 ```
 
+Public rules URLs are restricted to approved HTTPS directory scopes. The bundled configuration approves `https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/` by default. Approve additional scopes in the external `App.config` beside the application; in Docker, bind-mount that configuration read-only at `/app/App.config`. This policy is shared by the CLI, MCP server, and Avalonia UI. See [configuration and Docker run examples](docs/cli-reference.md#public-rules-url-policy).
+
 For exact image identity in CI, pin the registry digest (`ghcr.io/natvang/fab-inspector@sha256:<digest>`).
 
 ## Documentation

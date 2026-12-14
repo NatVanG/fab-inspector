@@ -38,6 +38,7 @@ REQUIRED PARAMETERS:
   -rulescatalog <path>            Path to rules catalog file (JSON) or OneLake URL to catalog file
                                   Exactly one of -rules or -rulescatalog must be specified
                                   Catalog rulesets of type 'url' use the same HTTPS rules download policy
+                                  Public URLs require approved directory prefixes in App.config beside the application
                                   HTTPS rules: no query strings or origin credentials; payload less than 10 MB
                                   System/configured web proxies are supported; only use trusted rules sources
   

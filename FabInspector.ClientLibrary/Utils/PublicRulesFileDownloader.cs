@@ -46,11 +46,12 @@ namespace FabInspector.ClientLibrary.Utils
         }
 
         private static async Task<HttpResponseMessage> SendAsync(
-            HttpClient client, Uri uri, CancellationToken cancellationToken)
+            HttpClient client, Uri uri, RulesUrlPolicy urlPolicy, CancellationToken cancellationToken)
         {
             var visited = new HashSet<string>(StringComparer.Ordinal);
             for (int redirects = 0; ; redirects++)
             {
+                urlPolicy.Validate(uri);
                 if (!visited.Add(uri.AbsoluteUri))
                     throw new InspectionException("Rules URL redirect loop detected.");
 
@@ -86,14 +87,19 @@ namespace FabInspector.ClientLibrary.Utils
             => new("Rules URL JSON payload must be less than 10 MB (10,000,000 bytes).");
 
         internal static async Task<MemoryStream> DownloadAsync(string url, Action<string>? onProgress = null, HttpClient? client = null)
+            => await DownloadAsync(url, RulesUrlPolicy.Default, onProgress, client).ConfigureAwait(false);
+
+        internal static async Task<MemoryStream> DownloadAsync(
+            string url, RulesUrlPolicy urlPolicy, Action<string>? onProgress = null, HttpClient? client = null)
         {
             var uri = ValidateUrl(url);
+            urlPolicy.Validate(uri);
             onProgress?.Invoke($"Downloading rules file from URL '{DisplayPath(uri.AbsoluteUri)}'.");
             using var timeout = new CancellationTokenSource(DownloadTimeout);
             var httpClient = client ?? Client;
             try
             {
-                using var response = await SendAsync(httpClient, uri, timeout.Token).ConfigureAwait(false);
+                using var response = await SendAsync(httpClient, uri, urlPolicy, timeout.Token).ConfigureAwait(false);
                 ValidateResponse(response);
                 if (response.Content.Headers.ContentEncoding.Any(
                     encoding => !encoding.Equals("identity", StringComparison.OrdinalIgnoreCase)))

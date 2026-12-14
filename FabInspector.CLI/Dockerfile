@@ -12,7 +12,8 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["FabInspector.CLI/FabInspector.CLI.csproj", "FabInspector.CLI/"]
 COPY ["FabInspector.ImageLibrary/FabInspector.ImageLibrary.csproj", "FabInspector.ImageLibrary/"]
-COPY ["FabInspector.Core/FabInspector.Core.csproj", "FabInspector.Core/"]
+COPY ["Ric.Core/Ric.Core.csproj", "Ric.Core/"]
+COPY ["FabInspector.Fabric/FabInspector.Fabric.csproj", "FabInspector.Fabric/"]
 COPY ["FabInspector.ClientLibrary/FabInspector.ClientLibrary.csproj", "FabInspector.ClientLibrary/"]
 COPY ["FabInspector.Operators/FabInspector.Operators.csproj", "FabInspector.Operators/"]
 COPY ["Ric.Operators/Ric.Operators.csproj", "Ric.Operators/"]

@@ -24,6 +24,14 @@ namespace FabInspector.ClientLibrary
             ITokenProvider? tokenProvider,
             Action<string>? onProgress = null,
             HttpClient? webClient = null)
+            => await DeserialiseRulesFromPathAsync(rulesPath, tokenProvider, null, onProgress, webClient).ConfigureAwait(false);
+
+        internal static async Task<InspectionRules> DeserialiseRulesFromPathAsync(
+            string rulesPath,
+            ITokenProvider? tokenProvider,
+            RulesUrlPolicy? urlPolicy,
+            Action<string>? onProgress = null,
+            HttpClient? webClient = null)
         {
             var isOneLakeRulesPath = OneLakeRulesFileDownloader.IsOneLakeDfsUrl(rulesPath);
             var isUrl = IsUrlLike(rulesPath);
@@ -48,7 +56,8 @@ namespace FabInspector.ClientLibrary
                 }
                 else if (isUrl)
                 {
-                    using var rulesStream = await PublicRulesFileDownloader.DownloadAsync(rulesPath, onProgress, webClient).ConfigureAwait(false);
+                    using var rulesStream = await PublicRulesFileDownloader.DownloadAsync(
+                        rulesPath, urlPolicy ?? RulesUrlPolicy.Default, onProgress, webClient).ConfigureAwait(false);
                     inspectionRules = JsonUtils.Deserialise<InspectionRules>(rulesStream);
                 }
                 else

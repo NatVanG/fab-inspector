@@ -13,7 +13,7 @@ Rules input can be provided either as a single rules file (`-rules`) or as a rul
 
 Rules catalog examples are available at [ExampleRules/23-RulesCatalog.json](../ExampleRules/23-RulesCatalog.json).
 
-Single rules files and catalog ruleset references of type `url` can also use direct anonymous HTTPS `.json` URLs, including through a system/configured corporate web proxy. Catalog files themselves remain local or OneLake-hosted. HTTPS payloads must be less than 10 MB (10,000,000 bytes); query strings and origin authentication are not supported. Use trusted rules sources. See the [CLI reference](cli-reference.md) for the HTTPS download policy.
+Single rules files and catalog ruleset references of type `url` can also use direct anonymous HTTPS `.json` URLs, including through a system/configured corporate web proxy. The bundled rules-library directory scope is approved by default; other public HTTPS directory scopes must be approved in the application's external `App.config`. Catalog files themselves remain local or OneLake-hosted. HTTPS payloads must be less than 10 MB (10,000,000 bytes); query strings and origin authentication are not supported. Use trusted rules sources. See [Public rules URL policy](cli-reference.md#public-rules-url-policy) for native and Docker configuration.
 
 For repeatable, reviewed inspections, consider keeping rules files locally in your repository and referencing them by relative path from a local rules catalog. Commit and review the catalog and all referenced rules together; a public URL can serve different content on a later run. See [Rules trust and reproducibility](cli-reference.md#rules-trust-and-reproducibility) for an example and integrity-verification guidance.
 

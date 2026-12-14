@@ -120,11 +120,13 @@ jobs:
         if [ -f ./package-legacy/win-x64/CLI/fab-inspector.exe ]; then
           mv ./package-legacy/win-x64/CLI/fab-inspector.exe ./package-legacy/win-x64/CLI/PBIRInspectorCLI.exe
         fi
-        rm -f ./package-legacy/win-x64/CLI/*.pdb ./package-legacy/win-x64/CLI/*.config
+        rm -f ./package-legacy/win-x64/CLI/*.pdb
+        test -f ./package-legacy/win-x64/CLI/App.config
 
         mkdir -p ./package-fab/win-x64/FabInspCLI
         cp -r ./build/win-x64/* ./package-fab/win-x64/FabInspCLI/
-        rm -f ./package-fab/win-x64/FabInspCLI/*.pdb ./package-fab/win-x64/FabInspCLI/*.config
+        rm -f ./package-fab/win-x64/FabInspCLI/*.pdb
+        test -f ./package-fab/win-x64/FabInspCLI/App.config
         
     - name: Prepare Linux package
       run: |
@@ -134,12 +136,14 @@ jobs:
           mv ./package-legacy/linux-x64/CLI/fab-inspector ./package-legacy/linux-x64/CLI/PBIRInspectorCLI
           chmod +x ./package-legacy/linux-x64/CLI/PBIRInspectorCLI
         fi
-        rm -f ./package-legacy/linux-x64/CLI/*.pdb ./package-legacy/linux-x64/CLI/*.config
+        rm -f ./package-legacy/linux-x64/CLI/*.pdb
+        test -f ./package-legacy/linux-x64/CLI/App.config
 
         mkdir -p ./package-fab/linux-x64/FabInspCLI
         cp -r ./build/linux-x64/* ./package-fab/linux-x64/FabInspCLI/
         chmod +x ./package-fab/linux-x64/FabInspCLI/fab-inspector || true
-        rm -f ./package-fab/linux-x64/FabInspCLI/*.pdb ./package-fab/linux-x64/FabInspCLI/*.config
+        rm -f ./package-fab/linux-x64/FabInspCLI/*.pdb
+        test -f ./package-fab/linux-x64/FabInspCLI/App.config
         
     - name: Prepare macOS x64 package
       run: |
@@ -149,12 +153,14 @@ jobs:
           mv ./package-legacy/osx-x64/CLI/fab-inspector ./package-legacy/osx-x64/CLI/PBIRInspectorCLI
           chmod +x ./package-legacy/osx-x64/CLI/PBIRInspectorCLI
         fi
-        rm -f ./package-legacy/osx-x64/CLI/*.pdb ./package-legacy/osx-x64/CLI/*.config
+        rm -f ./package-legacy/osx-x64/CLI/*.pdb
+        test -f ./package-legacy/osx-x64/CLI/App.config
 
         mkdir -p ./package-fab/osx-x64/FabInspCLI
         cp -r ./build/osx-x64/* ./package-fab/osx-x64/FabInspCLI/
         chmod +x ./package-fab/osx-x64/FabInspCLI/fab-inspector || true
-        rm -f ./package-fab/osx-x64/FabInspCLI/*.pdb ./package-fab/osx-x64/FabInspCLI/*.config
+        rm -f ./package-fab/osx-x64/FabInspCLI/*.pdb
+        test -f ./package-fab/osx-x64/FabInspCLI/App.config
         
     - name: Prepare macOS ARM64 package
       run: |
@@ -164,12 +170,14 @@ jobs:
           mv ./package-legacy/osx-arm64/CLI/fab-inspector ./package-legacy/osx-arm64/CLI/PBIRInspectorCLI
           chmod +x ./package-legacy/osx-arm64/CLI/PBIRInspectorCLI
         fi
-        rm -f ./package-legacy/osx-arm64/CLI/*.pdb ./package-legacy/osx-arm64/CLI/*.config
+        rm -f ./package-legacy/osx-arm64/CLI/*.pdb
+        test -f ./package-legacy/osx-arm64/CLI/App.config
 
         mkdir -p ./package-fab/osx-arm64/FabInspCLI
         cp -r ./build/osx-arm64/* ./package-fab/osx-arm64/FabInspCLI/
         chmod +x ./package-fab/osx-arm64/FabInspCLI/fab-inspector || true
-        rm -f ./package-fab/osx-arm64/FabInspCLI/*.pdb ./package-fab/osx-arm64/FabInspCLI/*.config
+        rm -f ./package-fab/osx-arm64/FabInspCLI/*.pdb
+        test -f ./package-fab/osx-arm64/FabInspCLI/App.config
         
     - name: Create Windows zip
       run: |

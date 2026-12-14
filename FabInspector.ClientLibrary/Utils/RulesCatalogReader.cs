@@ -9,12 +9,20 @@ namespace FabInspector.ClientLibrary.Utils
         private readonly ITokenProvider? _tokenProvider;
         private readonly Action<string>? _onProgress;
         private readonly HttpClient? _webClient;
+        private readonly RulesUrlPolicy? _urlPolicy;
 
         public RulesCatalogReader(ITokenProvider? tokenProvider, Action<string>? onProgress = null, HttpClient? webClient = null)
+            : this(tokenProvider, null, onProgress, webClient)
+        {
+        }
+
+        internal RulesCatalogReader(
+            ITokenProvider? tokenProvider, RulesUrlPolicy? urlPolicy, Action<string>? onProgress = null, HttpClient? webClient = null)
         {
             _tokenProvider = tokenProvider;
             _onProgress = onProgress;
             _webClient = webClient;
+            _urlPolicy = urlPolicy;
         }
 
         public async Task<IReadOnlyList<ResolvedRuleSet>> ReadResolvedRuleSetsAsync(string catalogPath)
@@ -152,7 +160,8 @@ namespace FabInspector.ClientLibrary.Utils
         {
             try
             {
-                using var stream = await PublicRulesFileDownloader.DownloadAsync(resolvedPath, _onProgress, _webClient).ConfigureAwait(false);
+                using var stream = await PublicRulesFileDownloader.DownloadAsync(
+                    resolvedPath, _urlPolicy ?? RulesUrlPolicy.Default, _onProgress, _webClient).ConfigureAwait(false);
                 return JsonUtils.Deserialise<InspectionRules>(stream);
             }
             catch (JsonException ex)

@@ -28,6 +28,7 @@
   <ItemGroup>
     <PackageReference Include="Azure.Storage.Files.DataLake" Version="12.25.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.3" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.6" />
   </ItemGroup>
 
   <ItemGroup>

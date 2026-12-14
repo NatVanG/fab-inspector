@@ -64,28 +64,32 @@ jobs:
         run: |
           mkdir -p ./package/win-x64/AvaloniaUI
           cp -r ./build/win-x64/* ./package/win-x64/AvaloniaUI/
-          rm -f ./package/win-x64/AvaloniaUI/*.pdb ./package/win-x64/AvaloniaUI/*.config
+          rm -f ./package/win-x64/AvaloniaUI/*.pdb
+          test -f ./package/win-x64/AvaloniaUI/App.config
 
       - name: Prepare Linux package
         run: |
           mkdir -p ./package/linux-x64/AvaloniaUI
           cp -r ./build/linux-x64/* ./package/linux-x64/AvaloniaUI/
           chmod +x ./package/linux-x64/AvaloniaUI/FabInspector.AvaloniaUI || true
-          rm -f ./package/linux-x64/AvaloniaUI/*.pdb ./package/linux-x64/AvaloniaUI/*.config
+          rm -f ./package/linux-x64/AvaloniaUI/*.pdb
+          test -f ./package/linux-x64/AvaloniaUI/App.config
 
       - name: Prepare macOS x64 package
         run: |
           mkdir -p ./package/osx-x64/AvaloniaUI
           cp -r ./build/osx-x64/* ./package/osx-x64/AvaloniaUI/
           chmod +x ./package/osx-x64/AvaloniaUI/FabInspector.AvaloniaUI || true
-          rm -f ./package/osx-x64/AvaloniaUI/*.pdb ./package/osx-x64/AvaloniaUI/*.config
+          rm -f ./package/osx-x64/AvaloniaUI/*.pdb
+          test -f ./package/osx-x64/AvaloniaUI/App.config
 
       - name: Prepare macOS ARM64 package
         run: |
           mkdir -p ./package/osx-arm64/AvaloniaUI
           cp -r ./build/osx-arm64/* ./package/osx-arm64/AvaloniaUI/
           chmod +x ./package/osx-arm64/AvaloniaUI/FabInspector.AvaloniaUI || true
-          rm -f ./package/osx-arm64/AvaloniaUI/*.pdb ./package/osx-arm64/AvaloniaUI/*.config
+          rm -f ./package/osx-arm64/AvaloniaUI/*.pdb
+          test -f ./package/osx-arm64/AvaloniaUI/App.config
 
       - name: Create Windows zip
         run: |
