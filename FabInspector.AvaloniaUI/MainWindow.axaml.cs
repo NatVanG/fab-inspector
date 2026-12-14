@@ -270,10 +270,11 @@ public partial class MainWindow : Window
                 ParallelCheckBox.IsChecked == true,
                 JsonOutputCheckBox.IsChecked == true,
                 HtmlOutputCheckBox.IsChecked == true);
-            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
+            var errorsBeforeRun = Main.ErrorCount;
             await Main.Run(args, tokenProvider, _pageRenderer, _registries);
 
-            SetStatus("Inspection completed.");
+            SetStatus(Main.ErrorCount > errorsBeforeRun ? "Inspection failed." : "Inspection completed.");
         }
         catch (Exception ex)
         {

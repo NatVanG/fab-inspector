@@ -3,6 +3,7 @@ using Ric.Core.Inspection;
 using Ric.Core.Part;
 using Json.Logic;
 using Json.More;
+using FabInspector.Fabric;
 using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using System.Net;
@@ -222,9 +223,9 @@ public class SqlQueryRule : Json.Logic.Rule
 
         var pollingUri = new Uri(locationHeader, UriKind.RelativeOrAbsolute);
         if (!pollingUri.IsAbsoluteUri)
-            pollingUri = new Uri(new Uri(FabricApiBaseUrl), locationHeader);
+            pollingUri = new Uri(initialResponse.RequestMessage?.RequestUri ?? new Uri(FabricApiBaseUrl + "/"), locationHeader);
 
-        var pollingUrl = pollingUri.ToString();
+        var pollingUrl = FabricHttpSecurity.ValidateFabricApiUri(pollingUri.AbsoluteUri).AbsoluteUri;
         var retryDelayMs = GetRetryAfterMilliseconds(initialResponse, defaultDelayMs: 2_000);
 
         const int maxAttempts = 60;
@@ -352,6 +353,24 @@ public class SqlQueryRule : Json.Logic.Rule
 
         if (string.IsNullOrWhiteSpace(builder.DataSource))
             throw new InvalidOperationException("Lakehouse SQL endpoint data source is missing.");
+
+        var server = builder.DataSource;
+        if (server.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase))
+            server = server[4..];
+        var parts = server.Split(',');
+        const string suffix = ".datawarehouse.fabric.microsoft.com";
+        if (parts.Length > 2
+            || (parts.Length == 2 && parts[1] != "1433")
+            || Uri.CheckHostName(parts[0]) != UriHostNameType.Dns
+            || !parts[0].EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            || parts[0].Length <= suffix.Length
+            || !string.IsNullOrWhiteSpace(builder.FailoverPartner)
+            || !string.IsNullOrWhiteSpace(builder.HostNameInCertificate)
+            || (builder.TryGetValue("Server Certificate", out var certificate)
+                && !string.IsNullOrWhiteSpace(Convert.ToString(certificate))))
+        {
+            throw new InvalidOperationException("The SQL endpoint is not a trusted Fabric SQL analytics endpoint.");
+        }
 
         builder.Encrypt = true;
         builder.TrustServerCertificate = false;

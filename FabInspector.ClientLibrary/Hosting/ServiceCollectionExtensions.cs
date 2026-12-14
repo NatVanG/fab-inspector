@@ -1,4 +1,5 @@
 using System.Net.Http;
+using FabInspector.Fabric;
 using Ric.Core;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,7 +24,7 @@ namespace FabInspector.ClientLibrary.Hosting
             // HttpClient is thread-safe and intended to be reused process-wide. Registering
             // it as a singleton matches the existing FabInspector pattern (one shared
             // HttpClient on Main) and avoids socket-exhaustion from per-call construction.
-            services.AddSingleton<HttpClient>();
+            services.AddSingleton(_ => FabricHttpSecurity.CreateHttpClient());
             services.AddSingleton<IFabricFileSystemFactory, FabricFileSystemFactory>();
             services.AddTransient<InspectionEngine>();
 

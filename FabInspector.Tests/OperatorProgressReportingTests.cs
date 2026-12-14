@@ -86,7 +86,8 @@ public class OperatorProgressReportingTests
     {
         _httpClient = CreateHttpClient(
             CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[1]}"));
-        _tokenProvider = new CachingTokenProvider(new FakeTokenCredential());
+        var credential = new FakeTokenCredential();
+        _tokenProvider = new CachingTokenProvider(credential);
 
         var result = RunInspection(
             "api-get-progress.json",
@@ -96,6 +97,7 @@ public class OperatorProgressReportingTests
         Assert.That(result.TestResults.Single().Pass, Is.True);
         Assert.That(result.Messages, Has.Some.Contains("Operator \"apiget\" - Starting GET request"));
         Assert.That(result.Messages, Has.Some.Contains("Operator \"apiget\" - Completed GET request"));
+        Assert.That(credential.Scopes, Is.EqualTo(AuthenticationHelper.FabricItemsApiScopes));
     }
 
     [Test]
@@ -155,6 +157,34 @@ public class OperatorProgressReportingTests
         Assert.That(result.TestResults.Single().Pass, Is.True);
         Assert.That(handler.RequestedUris.Count, Is.EqualTo(2));
         Assert.That(handler.RequestedUris[1], Is.EqualTo("https://api.fabric.microsoft.com/v1/workspaces?continuationToken=uri-token"));
+    }
+
+    [TestCase("https://evil.example/steal")]
+    [TestCase("https://api.powerbi.com/v1.0/myorg/groups")]
+    [TestCase("https://api.fabric.microsoft.com.evil.example/v1/workspaces")]
+    public void ApiGet_RejectsUntrustedContinuationBeforeSending(string continuation)
+    {
+        var body = new JsonObject { ["value"] = new JsonArray(1), ["continuationUri"] = continuation }.ToJsonString();
+        _httpClient = CreateHttpClient(out var handler, CreateJsonResponse(HttpStatusCode.OK, body));
+        _tokenProvider = new CachingTokenProvider(new FakeTokenCredential());
+        var result = RunInspection("untrusted-continuation.json",
+            "{\"apiget\":[\"https://api.fabric.microsoft.com/v1/workspaces\"]}", new JsonObject());
+        Assert.That(handler.RequestedUris, Has.Count.EqualTo(1));
+        Assert.That(result.Messages, Has.Some.Contains("Authenticated request requires"));
+    }
+
+    [Test]
+    public void ApiGet_ResolvesRelativeContinuation()
+    {
+        _httpClient = CreateHttpClient(out var handler,
+            CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[1],\"continuationUri\":\"?page=2\"}"),
+            CreateJsonResponse(HttpStatusCode.OK, "{\"value\":[2]}"));
+        _tokenProvider = new CachingTokenProvider(new FakeTokenCredential());
+        var result = RunInspection("relative-continuation.json",
+            "{\"apiget\":[\"https://api.fabric.microsoft.com/v1/workspaces\"]}",
+            JsonNode.Parse("{\"value\":[1,2]}")!);
+        Assert.That(result.TestResults.Single().Pass, Is.True);
+        Assert.That(handler.RequestedUris[1], Is.EqualTo("https://api.fabric.microsoft.com/v1/workspaces?page=2"));
     }
 
     [Test]
@@ -323,6 +353,7 @@ public class OperatorProgressReportingTests
     private sealed class FakeTokenCredential : TokenCredential
     {
         private static readonly AccessToken Token = new("test-token", DateTimeOffset.UtcNow.AddHours(1));
+        public string[]? Scopes { get; private set; }
 
         public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken)
         {
@@ -331,6 +362,7 @@ public class OperatorProgressReportingTests
 
         public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken)
         {
+            Scopes = requestContext.Scopes;
             return ValueTask.FromResult(Token);
         }
     }

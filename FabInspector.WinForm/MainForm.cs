@@ -285,8 +285,12 @@ namespace FabInspector.WinForm
             try
             {
                 var args = Main.CreateAttendedArgs(fabricWorskpaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput);
-                var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+                var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
                 await Main.Run(args, tokenProvider, _pageRenderer!, _registries!);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Run failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {

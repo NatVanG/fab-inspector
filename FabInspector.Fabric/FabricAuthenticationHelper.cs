@@ -19,19 +19,27 @@ namespace FabInspector.Fabric
         /// <returns>TokenCredential for Fabric API</returns>
         public static TokenCredential CreateInteractiveCredential(string? clientId = null, string? tenantId = null)
         {
-            if (string.IsNullOrWhiteSpace(clientId))
+            if (string.IsNullOrWhiteSpace(clientId) && string.IsNullOrWhiteSpace(tenantId))
             {
                 return new InteractiveBrowserCredential();
             }
 
+            return new InteractiveBrowserCredential(CreateInteractiveCredentialOptions(clientId, tenantId));
+        }
+
+        internal static InteractiveBrowserCredentialOptions CreateInteractiveCredentialOptions(string? clientId, string? tenantId)
+        {
             var options = new InteractiveBrowserCredentialOptions
             {
-                ClientId = clientId,
-                TenantId = tenantId ?? "organizations",
-                RedirectUri = new Uri("http://localhost")
+                TenantId = tenantId ?? "organizations"
             };
+            if (!string.IsNullOrWhiteSpace(clientId))
+            {
+                options.ClientId = clientId;
+                options.RedirectUri = new Uri("http://localhost");
+            }
 
-            return new InteractiveBrowserCredential(options);
+            return options;
         }
 
         /// <summary>
@@ -79,6 +87,22 @@ namespace FabInspector.Fabric
         public static TokenCredential CreateFederatedTokenCredential(string clientId, string federatedToken, string tenantId)
         {
             return new ClientAssertionCredential(tenantId, clientId, _ => Task.FromResult(federatedToken));
+        }
+
+        /// <summary>Creates a credential that obtains a fresh assertion for each token exchange.</summary>
+        public static TokenCredential CreateRenewableFederatedCredential(string clientId, Func<CancellationToken, Task<string>> assertionProvider, string tenantId)
+        {
+            ArgumentNullException.ThrowIfNull(assertionProvider);
+            return new ClientAssertionCredential(tenantId, clientId,
+                cancellationToken => GetAssertionAsync(assertionProvider, cancellationToken));
+        }
+
+        internal static async Task<string> GetAssertionAsync(Func<CancellationToken, Task<string>> provider, CancellationToken cancellationToken)
+        {
+            var assertion = await provider(cancellationToken).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(assertion)
+                ? assertion
+                : throw new InvalidOperationException("The federated assertion provider returned an empty assertion.");
         }
 
         /// <summary>

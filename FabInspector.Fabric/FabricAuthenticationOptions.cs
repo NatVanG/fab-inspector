@@ -10,5 +10,6 @@ namespace FabInspector.Fabric
         public string? CertificatePath { get; init; }
         public string? CertificatePassword { get; init; }
         public string? FederatedToken { get; init; }
+        public Func<CancellationToken, Task<string>>? FederatedAssertionProvider { get; init; }
     }
 }

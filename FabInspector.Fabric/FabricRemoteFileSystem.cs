@@ -121,7 +121,7 @@ namespace FabInspector.Fabric
 
             _workspaceId = workspaceId;
             _tokenProvider = tokenProvider;
-            _httpClient = httpClient ?? new HttpClient();
+            _httpClient = httpClient ?? FabricHttpSecurity.CreateHttpClient();
             _maxLroAttempts = maxLroAttempts;
             _initialRetryDelayMs = initialRetryDelayMs;
             _maxRetryDelayMs = maxRetryDelayMs;
@@ -161,7 +161,7 @@ namespace FabInspector.Fabric
 
             _workspaceId = workspaceId;
             _tokenProvider = tokenProvider;
-            _httpClient = httpClient ?? new HttpClient();
+            _httpClient = httpClient ?? FabricHttpSecurity.CreateHttpClient();
             _maxLroAttempts = maxLroAttempts;
             _initialRetryDelayMs = initialRetryDelayMs;
             _maxRetryDelayMs = maxRetryDelayMs;
@@ -257,8 +257,9 @@ namespace FabInspector.Fabric
         /// </summary>
         private async Task<HttpResponseMessage> SendAuthenticatedAsync(HttpMethod method, string url, HttpContent? content = null, CancellationToken cancellationToken = default)
         {
+            var uri = FabricHttpSecurity.ValidateFabricApiUri(url);
             var token = await _tokenProvider.GetTokenAsync(AuthenticationHelper.FabricItemsApiScopes, cancellationToken).ConfigureAwait(false);
-            var request = new HttpRequestMessage(method, url);
+            var request = new HttpRequestMessage(method, uri);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Content = content;
             return await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -395,7 +396,7 @@ namespace FabInspector.Fabric
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    throw new HttpRequestException($"Failed to load workspace items: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
+                    throw new HttpRequestException($"Failed to load workspace items: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}", null, response.StatusCode);
                 }
 
                 var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -623,11 +624,20 @@ namespace FabInspector.Fabric
                 var retryAfterSeconds = initialResponse.Headers.RetryAfter?.Delta?.TotalSeconds 
                     ?? (_initialRetryDelayMs / 1000.0);
 
-                var pollingUri = new Uri(locationHeader, UriKind.RelativeOrAbsolute);
-                if (!pollingUri.IsAbsoluteUri)
+                Uri pollingUri;
+                if (!string.IsNullOrWhiteSpace(operationId))
                 {
-                    pollingUri = new Uri(new Uri(_baseUrl), locationHeader);
+                    pollingUri = new Uri($"{_baseUrl}/operations/{Uri.EscapeDataString(operationId)}");
                 }
+                else
+                {
+                    pollingUri = new Uri(locationHeader, UriKind.RelativeOrAbsolute);
+                    if (!pollingUri.IsAbsoluteUri)
+                    {
+                        pollingUri = new Uri(initialResponse.RequestMessage?.RequestUri ?? new Uri(url), locationHeader);
+                    }
+                }
+                pollingUri = FabricHttpSecurity.ValidateFabricApiUri(pollingUri.AbsoluteUri);
 
                 OnProgressReported("LoadItemDefinition", 
                     $"Item definition request accepted, polling for result (operation: {operationId ?? "unknown"})...", itemId, null);
@@ -877,59 +887,47 @@ namespace FabInspector.Fabric
 
         public bool FileExists(string path)
         {
-            try
-            {
-                var (itemName, partPath) = ParsePath(path);
-                
-                if (string.IsNullOrEmpty(itemName))
-                    return false;
+            var (itemName, partPath) = ParsePath(path);
 
-                var item = FindItem(itemName);
-                if (item == null)
-                    return false;
-
-                // If no part path, this is a directory (item), not a file
-                if (string.IsNullOrEmpty(partPath))
-                    return false;
-
-                var part = FindPart(item.Id, partPath);
-                return part != null;
-            }
-            catch
-            {
+            if (string.IsNullOrEmpty(itemName))
                 return false;
-            }
+
+            var item = FindItem(itemName);
+            if (item == null || string.IsNullOrEmpty(partPath))
+                return false;
+
+            var part = FindPart(item.Id, partPath);
+            return part != null;
         }
 
         public bool DirectoryExists(string path)
         {
+            (string itemName, string partPath) parsed;
             try
             {
-                var (itemName, partPath) = ParsePath(path);
-                
-                // Root directory always exists
-                if (string.IsNullOrEmpty(itemName))
-                    return true;
-
-                var item = FindItem(itemName);
-                if (item == null)
-                    return false;
-
-                // Item directory exists if there's no part path
-                if (string.IsNullOrEmpty(partPath))
-                    return true;
-
-                // Check if this is a subdirectory by seeing if any parts start with this path
-                EnsureItemDefinitionLoaded(item.Id);
-                var definition = _itemDefinitions[item.Id].Value;
-                var normalizedPartPath = NormalizePath(partPath) + Path.AltDirectorySeparatorChar;
-                
-                return definition.Parts?.Any(p => p.Path?.StartsWith(normalizedPartPath, StringComparison.OrdinalIgnoreCase) ?? false) ?? false;
+                parsed = ParsePath(path);
             }
-            catch
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound && string.IsNullOrEmpty(NormalizePath(path)))
             {
                 return false;
             }
+            var (itemName, partPath) = parsed;
+
+            if (string.IsNullOrEmpty(itemName))
+                return true;
+
+            var item = FindItem(itemName);
+            if (item == null)
+                return false;
+
+            if (string.IsNullOrEmpty(partPath))
+                return true;
+
+            EnsureItemDefinitionLoaded(item.Id);
+            var definition = _itemDefinitions[item.Id].Value;
+            var normalizedPartPath = NormalizePath(partPath) + Path.AltDirectorySeparatorChar;
+
+            return definition.Parts?.Any(p => p.Path?.StartsWith(normalizedPartPath, StringComparison.OrdinalIgnoreCase) ?? false) ?? false;
         }
 
         public byte[] ReadAllBytes(string path)

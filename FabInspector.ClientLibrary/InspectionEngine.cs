@@ -1,4 +1,5 @@
 using Azure.Core;
+using FabInspector.Fabric;
 using FabInspector.ClientLibrary.Output;
 using FabInspector.ClientLibrary.Utils;
 using Ric.Core;
@@ -42,7 +43,7 @@ namespace FabInspector.ClientLibrary
         public ITokenProvider? TokenProvider => _tokenProvider;
         public HttpClient HttpClient => _httpClient;
 
-        public InspectionEngine() : this(new HttpClient()) { }
+        public InspectionEngine() : this(FabricHttpSecurity.CreateHttpClient()) { }
 
         public InspectionEngine(HttpClient httpClient) : this(httpClient, new FabricFileSystemFactory()) { }
 
@@ -75,7 +76,7 @@ namespace FabInspector.ClientLibrary
 
         public async Task RunAsync(Args args, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
-            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
             await RunAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
         }
 
@@ -141,7 +142,7 @@ namespace FabInspector.ClientLibrary
         /// </summary>
         public async Task<TestRun> RunAndReturnResultsAsync(Args args, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
-            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
             return await RunAndReturnResultsCoreAsync(args, tokenProvider, registries).ConfigureAwait(false);
         }
 
@@ -184,7 +185,7 @@ namespace FabInspector.ClientLibrary
         /// </summary>
         public async Task<DiscoverRulesResponse> DiscoverRulesAsync(Args args)
         {
-            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
             return await DiscoverRulesAsync(args, tokenProvider).ConfigureAwait(false);
         }
 

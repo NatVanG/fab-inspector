@@ -5,6 +5,32 @@ namespace FabInspector.Tests
 {
     public class CLIArgsUtilsTest
     {
+        [Test]
+        [NonParallelizable]
+        public void SecretEnvironmentInputs_AllowExplicitArgumentOverride()
+        {
+            var oldToken = Environment.GetEnvironmentVariable("FABRIC_FEDERATED_TOKEN");
+            var oldPassword = Environment.GetEnvironmentVariable("FABRIC_CERTIFICATE_PASSWORD");
+            try
+            {
+                Environment.SetEnvironmentVariable("FABRIC_FEDERATED_TOKEN", "environment-token");
+                Environment.SetEnvironmentVariable("FABRIC_CERTIFICATE_PASSWORD", "environment-password");
+                var federated = ArgsUtils.ParseArgs("-fabricitem item -rules rules.json -authmethod federatedtoken -tenantid tenant -clientid client".Split(' '));
+                var explicitFederated = ArgsUtils.ParseArgs("-fabricitem item -rules rules.json -authmethod federatedtoken -tenantid tenant -clientid client -federatedtoken explicit-token".Split(' '));
+                var certificate = ArgsUtils.ParseArgs("-fabricitem item -rules rules.json -authmethod certificate -tenantid tenant -clientid client -certificatepath cert.pfx".Split(' '));
+                var explicitCertificate = ArgsUtils.ParseArgs("-fabricitem item -rules rules.json -authmethod certificate -tenantid tenant -clientid client -certificatepath cert.pfx -certificatepassword explicit-password".Split(' '));
+                Assert.That(federated.FederatedToken, Is.EqualTo("environment-token"));
+                Assert.That(explicitFederated.FederatedToken, Is.EqualTo("explicit-token"));
+                Assert.That(certificate.CertificatePassword, Is.EqualTo("environment-password"));
+                Assert.That(explicitCertificate.CertificatePassword, Is.EqualTo("explicit-password"));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("FABRIC_FEDERATED_TOKEN", oldToken);
+                Environment.SetEnvironmentVariable("FABRIC_CERTIFICATE_PASSWORD", oldPassword);
+            }
+        }
+
         //[Test]
         //public void TestCLIArgsUtilsSuccess()
         //{

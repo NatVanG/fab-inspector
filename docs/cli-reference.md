@@ -51,14 +51,14 @@ Optional, defaults to `local`.
 | `azurecli` | Developer authentication using Azure CLI credentials from a prior `az login`. Optionally pair with `-tenantid` to pin to a specific tenant. |
 | `clientsecret` | Service principal authentication using client secret. See [Handling client secrets safely](#handling-client-secrets-safely). |
 | `certificate` | Service principal authentication using a certificate. |
-| `federatedtoken` | Service principal authentication using federated token. |
+| `federatedtoken` | Service principal authentication using a fixed federated assertion. It cannot be renewed after expiry. |
 | `managedidentity` | Managed identity authentication. |
 
 ```-clientid clientid```  
 Optional. Azure AD application (client) ID. Required for `clientsecret`, `certificate`, and `federatedtoken`. Optional for `interactive` and `managedidentity`. Can also be provided via the `FABRIC_CLIENT_ID` environment variable.
 
 ```-tenantid tenantid```  
-Optional. Azure AD tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
+Optional. Azure AD tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `interactive` and `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
 
 ```-clientsecret secret```  
 Optional. Required for `clientsecret`. Can also be provided via `FABRIC_CLIENT_SECRET`. See [Handling client secrets safely](#handling-client-secrets-safely).
@@ -67,10 +67,12 @@ Optional. Required for `clientsecret`. Can also be provided via `FABRIC_CLIENT_S
 Optional. Required for `certificate`. Path to certificate file (`.pem`, `.p12`, etc.).
 
 ```-certificatepassword password```  
-Optional. Certificate password (used with `certificate` when needed).
+Optional. Certificate password (used with `certificate` when needed). Can also be provided via `FABRIC_CERTIFICATE_PASSWORD`.
 
 ```-federatedtoken token```  
-Optional. Required for `federatedtoken`.
+Optional. Required for `federatedtoken`. Can also be provided via `FABRIC_FEDERATED_TOKEN`. This is the actual federated JWT, not the GitHub OIDC request token.
+
+Token acquisition is lazy: prompts and token-acquisition errors occur when the first remote operation needs a token. Invalid configuration or credential construction can still fail earlier.
 
 ```-output directorypath|onelakeurl```  
 Optional. Output local directory path or OneLake folder URL. If omitted, a temporary local directory is created. OneLake output requires non-local authentication.
@@ -205,17 +207,31 @@ fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricite
 
 **Item-scoped — CI/CD pipeline with client secret:**
 ```bash
-fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricitem "87654321-4321-4321-4321-cba987654321" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "your-client-id" -tenantid "your-tenant-id" -clientsecret "your-secret" -formats ADO
+fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricitem "87654321-4321-4321-4321-cba987654321" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "your-client-id" -tenantid "your-tenant-id" -formats ADO
 ```
 
-**GitHub Actions — federated token (OIDC) against workspace:**
-```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod federatedtoken -clientid "<client-id>" -tenantid "<tenant-id>" -federatedtoken "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" -formats "GitHub"
+Provide `FABRIC_CLIENT_SECRET` through the pipeline's protected secret mechanism.
+
+**GitHub Actions — Azure Login with OIDC:**
+```yaml
+permissions:
+  contents: read
+  id-token: write
+steps:
+  - uses: actions/checkout@v4
+  - uses: azure/login@v2
+    with:
+      client-id: ${{ secrets.AZURE_CLIENT_ID }}
+      tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+      subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  - run: fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod azurecli -formats GitHub
 ```
+
+Configure an Entra federated identity credential with restricted repository/branch or environment claims, grant the identity the required Fabric access, and install Fab Inspector in the job. See [Azure Login with OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect). `ACTIONS_ID_TOKEN_REQUEST_TOKEN` authorizes an OIDC request; it is not the JWT. A long-running Azure CLI session may require a new login when its federated assertion expires.
 
 **OneLake-hosted rules and results — client secret:**
 ```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -clientsecret "<secret>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
+fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
 ```
 
 **Show all options:**
@@ -420,7 +436,7 @@ Use `discover_rules` as the pre-flight planning step and `inspect` as the determ
 
 Treat client secrets as credentials, not configuration. Do not commit them to source control, paste real values into checked-in scripts, or expose them in build logs, screenshots, or shared chat threads.
 
-Prefer CI/CD secret stores, environment variables, or platform-managed credential mechanisms over hard-coded command lines. If a secret may have been exposed, rotate it immediately and update any dependent pipeline or app configuration.
+Prefer managed identity or federation where supported. Otherwise inject secrets from a protected store. Command-line values may be visible in process listings and logs; environment variables can also be exposed to processes and are not a secret vault. If a secret may have been exposed, rotate it immediately and update any dependent pipeline or app configuration. Explicit flags take precedence over environment variables.
 
 The following environment variables are read automatically when the corresponding flags are not provided:
 
@@ -429,6 +445,10 @@ The following environment variables are read automatically when the correspondin
 | `FABRIC_CLIENT_ID` | `-clientid` |
 | `FABRIC_TENANT_ID` | `-tenantid` |
 | `FABRIC_CLIENT_SECRET` | `-clientsecret` |
+| `FABRIC_CERTIFICATE_PASSWORD` | `-certificatepassword` |
+| `FABRIC_FEDERATED_TOKEN` | `-federatedtoken` |
+
+Fabric permissions are operation-specific: delegated users need the API's documented scopes and workspace/item permissions. Service principals and managed identities also require the applicable tenant setting and resource access, and are not supported by every API or item. Check [Fabric identity support](https://learn.microsoft.com/en-us/rest/api/fabric/articles/identity-support) and each API's reference. The `.default` scope does not itself grant workspace, item, SQL, or OneLake access.
 
 ---
 

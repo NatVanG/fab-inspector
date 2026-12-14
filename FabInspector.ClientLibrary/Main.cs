@@ -1,5 +1,6 @@
 using FabInspector.ClientLibrary.Utils;
 using FabInspector.ClientLibrary.Output;
+using FabInspector.Fabric;
 using Ric.Core;
 using Ric.Core.Output;
 using System.Net.Http;
@@ -25,7 +26,7 @@ namespace FabInspector.ClientLibrary
         private static Args? _args = null;
         private static int _errorCount = 0;
         private static int _warningCount = 0;
-        private static readonly HttpClient _httpClient = new HttpClient();
+        private static readonly HttpClient _httpClient = FabricHttpSecurity.CreateHttpClient();
         private static readonly IFabricFileSystemFactory _fileSystemFactory = new FabricFileSystemFactory();
         private static ITokenProvider? _tokenProvider = null;
 
@@ -38,7 +39,7 @@ namespace FabInspector.ClientLibrary
         public static async Task AttendedRun(string fabricWorkspaceId, string fabricItem, string rulesFilePath, string rulesCatalogPath, string outputPath, bool verbose, bool parallel, bool jsonOutput, bool htmlOutput, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             var args = CreateAttendedArgs(fabricWorkspaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput);
-            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
             await Run(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
         }
 
@@ -78,6 +79,13 @@ namespace FabInspector.ClientLibrary
                 msg => WinMessageIssued?.Invoke(null, new MessageIssuedEventArgs(msg, MessageTypeEnum.Information)));
         }
 
+        /// <summary>Loads rules using the provider selected for this call.</summary>
+        public static InspectionRules DeserialiseRulesFromPath(string rulesPath, ITokenProvider? tokenProvider)
+        {
+            return RulesFileLoader.DeserialiseRulesFromPath(rulesPath, tokenProvider,
+                msg => WinMessageIssued?.Invoke(null, new MessageIssuedEventArgs(msg, MessageTypeEnum.Information)));
+        }
+
         public static async Task Run(Args args, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             _args = args;
@@ -90,7 +98,7 @@ namespace FabInspector.ClientLibrary
             }
             finally
             {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+                _tokenProvider = engine.TokenProvider;
             }
         }
 
@@ -98,16 +106,10 @@ namespace FabInspector.ClientLibrary
         public static async Task Run(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             _args = args;
+            if (tokenProvider == null) _tokenProvider = null;
             var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
-            try
-            {
-                await engine.RunAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
-            }
-            finally
-            {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
-            }
+            await engine.RunAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -126,7 +128,7 @@ namespace FabInspector.ClientLibrary
             }
             finally
             {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+                _tokenProvider = engine.TokenProvider;
             }
         }
 
@@ -146,7 +148,7 @@ namespace FabInspector.ClientLibrary
             }
             finally
             {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+                _tokenProvider = engine.TokenProvider;
             }
         }
 
@@ -154,32 +156,20 @@ namespace FabInspector.ClientLibrary
         public static async Task<DiscoverRulesResponse> DiscoverRulesAsync(Args args, ITokenProvider? tokenProvider)
         {
             _args = args;
+            if (tokenProvider == null) _tokenProvider = null;
             var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
-            try
-            {
-                return await engine.DiscoverRulesAsync(args, tokenProvider).ConfigureAwait(false);
-            }
-            finally
-            {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
-            }
+            return await engine.DiscoverRulesAsync(args, tokenProvider).ConfigureAwait(false);
         }
 
         /// <summary>Returns results using the host-selected provider, or null for a local run.</summary>
         public static async Task<TestRun> RunAndReturnResultsWithProviderAsync(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             _args = args;
+            if (tokenProvider == null) _tokenProvider = null;
             var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
-            try
-            {
-                return await engine.RunAndReturnResultsWithProviderAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
-            }
-            finally
-            {
-                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
-            }
+            return await engine.RunAndReturnResultsWithProviderAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -187,16 +177,14 @@ namespace FabInspector.ClientLibrary
         /// per-user token provider from a Blazor / ASP.NET host). Skips the
         /// credential construction entirely
         /// so the caller controls token lifetime and audience.
-        /// Internally constructs a fresh <see cref="InspectionEngine"/> per call so
-        /// concurrent hosts no longer share per-run state through static fields.
+        /// Internally constructs a fresh <see cref="InspectionEngine"/> per call.
+        /// Static events, counters and cleanup state are still shared.
         /// </summary>
         public static async Task<TestRun> RunAndReturnResultsAsync(Args args, ITokenProvider tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             if (tokenProvider == null) throw new ArgumentNullException(nameof(tokenProvider));
 
             _args = args;
-            _tokenProvider = tokenProvider;
-
             var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
             using var hook = HookEngine(engine);
             return await engine.RunAndReturnResultsAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);

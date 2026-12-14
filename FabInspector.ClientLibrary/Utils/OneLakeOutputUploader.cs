@@ -10,8 +10,7 @@ namespace FabInspector.ClientLibrary.Utils
 
         public static bool IsOneLakeDfsUrl(string? path)
         {
-            return !string.IsNullOrWhiteSpace(path)
-                && path.StartsWith(RequiredUrlPrefix, StringComparison.OrdinalIgnoreCase);
+            return OneLakeRulesFileDownloader.IsOneLakeDfsUrl(path);
         }
 
         public static string CombineUrl(string baseUrl, string relativePath)
@@ -32,14 +31,14 @@ namespace FabInspector.ClientLibrary.Utils
             Action<string>? onProgress = null,
             CancellationToken cancellationToken = default)
         {
-            onProgress?.Invoke($"Checking whether OneLake artifact exists at \"{oneLakeUrl}\".");
+            onProgress?.Invoke($"Checking whether OneLake artifact exists at \"{PublicRulesFileDownloader.DisplayPath(oneLakeUrl)}\".");
             var (fileSystemName, oneLakePath) = ParseAbsoluteUrl(oneLakeUrl);
             var fileClient = CreateServiceClient(credential)
                 .GetFileSystemClient(fileSystemName)
                 .GetFileClient(oneLakePath);
 
             Response<bool> exists = await fileClient.ExistsAsync(cancellationToken: cancellationToken);
-            onProgress?.Invoke($"OneLake artifact {(exists.Value ? "exists" : "does not exist")} at \"{oneLakeUrl}\".");
+            onProgress?.Invoke($"OneLake artifact {(exists.Value ? "exists" : "does not exist")} at \"{PublicRulesFileDownloader.DisplayPath(oneLakeUrl)}\".");
             return exists.Value;
         }
 
@@ -84,9 +83,9 @@ namespace FabInspector.ClientLibrary.Utils
                 source.Position = 0;
             }
 
-            onProgress?.Invoke($"Uploading to OneLake at \"{oneLakeUrl}\".");
+            onProgress?.Invoke($"Uploading to OneLake at \"{PublicRulesFileDownloader.DisplayPath(oneLakeUrl)}\".");
             await fileClient.UploadAsync(source, overwrite: overwrite, cancellationToken: cancellationToken);
-            onProgress?.Invoke($"Upload complete at \"{oneLakeUrl}\".");
+            onProgress?.Invoke($"Upload complete at \"{PublicRulesFileDownloader.DisplayPath(oneLakeUrl)}\".");
         }
 
         private static DataLakeServiceClient CreateServiceClient(TokenCredential credential)
@@ -102,7 +101,7 @@ namespace FabInspector.ClientLibrary.Utils
                     $"Output path must be a full OneLake DFS URL starting with '{RequiredUrlPrefix}'.");
             }
 
-            var afterPrefix = url[RequiredUrlPrefix.Length..].TrimStart('/');
+            var afterPrefix = new Uri(url).AbsolutePath.TrimStart('/');
             var decoded = Uri.UnescapeDataString(afterPrefix);
             var slashIndex = decoded.IndexOf('/');
 

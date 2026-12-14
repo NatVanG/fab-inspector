@@ -5,7 +5,7 @@ Fab Inspector supports local, workspace, and API-based validation workflows. The
 | Scenario | Fabric items source | Rules source | Test results output targets | Auth method |
 |---|---|---|---|---|
 | [1. Local-only](#1-local-fabric-item-definitions-local-rules-local-output) | Local folder | Local | Console, HTML | `local` |
-| [2. CI/CD checkout](#2-fabric-item-definitions-in-source-control-local-rules-in-cicd) | Git checkout on build agent | Local or OneLake | GitHub, JSON stored in OneLake | `local`, [`clientsecret`](cli-reference.md#handling-client-secrets-safely) or `federatedtoken` (GitHub OIDC) |
+| [2. CI/CD checkout](#2-fabric-item-definitions-in-source-control-local-rules-in-cicd) | Git checkout on build agent | Local or OneLake | GitHub, JSON stored in OneLake | `local`, [`clientsecret`](cli-reference.md#handling-client-secrets-safely), or Azure Login with OIDC followed by `azurecli` |
 | [3. Workspace-scoped](#3-workspace-scoped-all-items-in-a-fabric-workspace) | Items in a Fabric workspace | Local or OneLake | Console or JSON stored in OneLake | `interactive`, `azurecli`, [`clientsecret`](cli-reference.md#handling-client-secrets-safely), `certificate`, `federatedtoken`, or `managedidentity` |
 | [4. Item-scoped workspace](#4-item-scoped-single-item-in-a-fabric-workspace) | Single item in a Fabric workspace | Local or OneLake | Console or JSON stored in OneLake | `interactive`, `azurecli`, [`clientsecret`](cli-reference.md#handling-client-secrets-safely), `certificate`, `federatedtoken`, or `managedidentity` |
 
@@ -107,16 +107,18 @@ Typical command (interactive auth):
 fab-inspector -fabricworkspace "<workspace-guid>" -rules ".\Files\Base-rules.json" -authmethod interactive -formats "JSON,HTML"
 ```
 
-GitHub Actions with federated token (OIDC) authentication, validating against a Fabric workspace in the pipeline:
+GitHub Actions can use Azure Login with OIDC and then `azurecli` authentication:
 
 ```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod federatedtoken -clientid "<client-id>" -tenantid "<tenant-id>" -federatedtoken "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" -formats "GitHub"
+fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod azurecli -formats "GitHub"
 ```
+
+See the [GitHub Actions OIDC example](cli-reference.md#examples) for the login and trust configuration.
 
 With OneLake-hosted rules and results using [client secret authentication](cli-reference.md#handling-client-secrets-safely):
 
 ```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -clientsecret "<secret>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
+fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
 ```
 
 ## 4. Item-scoped: single item in a Fabric workspace
@@ -140,7 +142,7 @@ fab-inspector -fabricworkspace "<workspace-guid>" -fabricitem "<item-guid>" -rul
 CI/CD pipeline using [client secret authentication](cli-reference.md#handling-client-secrets-safely):
 
 ```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -fabricitem "<item-guid>" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -clientsecret "<secret>" -formats "ADO"
+fab-inspector -fabricworkspace "<workspace-guid>" -fabricitem "<item-guid>" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -formats "ADO"
 ```
 
 ## 5. Hybrid pattern

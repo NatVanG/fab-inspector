@@ -139,6 +139,68 @@ namespace FabInspector.Tests
             Assert.That(() => commentRule!.Apply(null), Throws.TypeOf<JsonLogicException>());
         }
 
+        [TestCase("evil.example")]
+        [TestCase("server.datawarehouse.fabric.microsoft.com.evil.example")]
+        [TestCase("server.datawarehouse.fabric.microsoft.com,1444")]
+        [TestCase("Data Source=server.datawarehouse.fabric.microsoft.com;Failover Partner=evil.example")]
+        [TestCase("Data Source=server.datawarehouse.fabric.microsoft.com;Host Name In Certificate=evil.example")]
+        [TestCase("Data Source=server.datawarehouse.fabric.microsoft.com;Server Certificate=evil.cer")]
+        public void SqlQuery_RejectsUntrustedMetadataBeforeRequestingSqlToken(string dataSource)
+        {
+            using var client = new HttpClient(new SqlMetadataHandler(dataSource));
+            var credential = new DfsTokenCredential();
+            using var scope = InspectionContextHolder.PushScope(new FabricInspectionContext
+            {
+                HttpClient = client,
+                TokenProvider = new CachingTokenProvider(credential),
+                FabricWorkspaceId = "11111111-1111-1111-1111-111111111111",
+                FabricItem = "22222222-2222-2222-2222-222222222222"
+            });
+            var rule = JsonSerializer.Deserialize<Rule>(@"{""sqlquery"": [""SELECT 1""]}", _serializerOptions);
+            Assert.That(() => rule!.Apply(null), Throws.TypeOf<InvalidOperationException>());
+            Assert.That(credential.RequestCount, Is.EqualTo(1));
+            Assert.That(credential.RequestedScopes, Is.EqualTo(AuthenticationHelper.FabricItemsApiScopes));
+        }
+
+        [TestCase("server.datawarehouse.fabric.microsoft.com")]
+        [TestCase("tcp:server.datawarehouse.fabric.microsoft.com,1433")]
+        public void SqlQuery_AcceptsFabricEndpointAndRequestsSqlAudience(string dataSource)
+        {
+            using var client = new HttpClient(new SqlMetadataHandler(dataSource));
+            var credential = new SqlScopeSentinelCredential();
+            using var scope = InspectionContextHolder.PushScope(new FabricInspectionContext
+            {
+                HttpClient = client,
+                TokenProvider = new CachingTokenProvider(credential),
+                FabricWorkspaceId = "11111111-1111-1111-1111-111111111111",
+                FabricItem = "22222222-2222-2222-2222-222222222222"
+            });
+            var rule = JsonSerializer.Deserialize<Rule>(@"{""sqlquery"": [""SELECT 1""]}", _serializerOptions);
+            Assert.That(() => rule!.Apply(null), Throws.InvalidOperationException.With.Message.EqualTo("SQL audience requested"));
+        }
+
+        [TestCase("https://api.fabric.microsoft.com.evil.example/v1/workspaces")]
+        [TestCase("https://evil.example@api.fabric.microsoft.com/v1/workspaces")]
+        [TestCase("https://api.fabric.microsoft.com:444/v1/workspaces")]
+        [TestCase("https://api.powerbi.com/v1.0/myorg.evil/groups")]
+        public void ApiGet_RejectsUntrustedInitialUrlBeforeAcquiringToken(string url)
+        {
+            using var handler = new DfsRecordingHandler();
+            using var client = new HttpClient(handler);
+            var credential = new DfsTokenCredential();
+            using var scope = InspectionContextHolder.PushScope(new FabricInspectionContext
+            {
+                HttpClient = client,
+                TokenProvider = new CachingTokenProvider(credential),
+                FabricWorkspaceId = string.Empty
+            });
+            var json = new JsonObject { ["apiget"] = new JsonArray(url) }.ToJsonString();
+            var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+            Assert.That(() => rule!.Apply(null), Throws.Exception);
+            Assert.That(credential.RequestCount, Is.Zero);
+            Assert.That(handler.RequestUri, Is.Null);
+        }
+
         [Test]
         public void ScannerApi_CanBeDeserialized()
         {
@@ -691,6 +753,31 @@ namespace FabInspector.Tests
         }
 
         #endregion
+
+        private sealed class SqlScopeSentinelCredential : TokenCredential
+        {
+            public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken)
+            {
+                if (requestContext.Scopes.Contains("https://database.windows.net/.default"))
+                    throw new InvalidOperationException("SQL audience requested");
+                return new AccessToken("test-token", DateTimeOffset.UtcNow.AddHours(1));
+            }
+
+            public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken)
+                => ValueTask.FromResult(GetToken(requestContext, cancellationToken));
+        }
+
+        private sealed class SqlMetadataHandler(string dataSource) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                var json = JsonSerializer.Serialize(new
+                {
+                    properties = new { sqlEndpointProperties = new { connectionString = dataSource } }
+                });
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+            }
+        }
 
         private sealed class DfsRecordingHandler : HttpMessageHandler
         {

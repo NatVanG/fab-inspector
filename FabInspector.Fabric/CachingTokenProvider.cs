@@ -24,14 +24,11 @@ namespace FabInspector.Fabric
 
         public async Task<string> GetTokenAsync(string[] scopes, CancellationToken cancellationToken = default)
         {
-            var cacheKey = string.Join("|", scopes);
+            ArgumentNullException.ThrowIfNull(scopes);
+            if (scopes.Length == 0 || scopes.Any(string.IsNullOrWhiteSpace))
+                throw new ArgumentException("At least one non-empty token scope is required.", nameof(scopes));
+            var cacheKey = string.Concat(scopes.Select(scope => $"{scope.Length}:{scope}"));
             var entry = _cache.GetOrAdd(cacheKey, _ => new ScopeCacheEntry());
-
-            // Fast path: token is valid with 5-minute buffer
-            if (entry.IsValid)
-            {
-                return entry.Token.Token;
-            }
 
             await entry.Semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
@@ -44,6 +41,8 @@ namespace FabInspector.Fabric
 
                 var tokenRequestContext = new TokenRequestContext(scopes);
                 var accessToken = await _credential.GetTokenAsync(tokenRequestContext, cancellationToken).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(accessToken.Token) || accessToken.ExpiresOn <= DateTimeOffset.UtcNow)
+                    throw new InvalidOperationException("The credential returned an empty or expired access token.");
                 entry.Token = accessToken;
                 entry.Initialized = true;
 
@@ -61,7 +60,9 @@ namespace FabInspector.Fabric
             public AccessToken Token;
             public bool Initialized;
 
-            public bool IsValid => Initialized && Token.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5);
+            public bool IsValid => Initialized
+                && Token.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5)
+                && (!Token.RefreshOn.HasValue || Token.RefreshOn.Value > DateTimeOffset.UtcNow);
         }
     }
 }
