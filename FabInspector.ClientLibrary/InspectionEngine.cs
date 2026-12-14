@@ -75,13 +75,15 @@ namespace FabInspector.ClientLibrary
 
         public async Task RunAsync(Args args, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            await RunAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
+        }
+
+        /// <summary>Runs with the host-selected provider, or null for a local run.</summary>
+        public async Task RunAsync(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
+        {
             _args = args;
-
-            if (args.AuthMethod != "local")
-            {
-                await AuthenticateAsync(args).ConfigureAwait(false);
-            }
-
+            _tokenProvider = tokenProvider;
             try
             {
                 if (!args.Parallel)
@@ -139,43 +141,32 @@ namespace FabInspector.ClientLibrary
         /// </summary>
         public async Task<TestRun> RunAndReturnResultsAsync(Args args, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
-            _args = args;
-
-            if (args.AuthMethod != "local")
-            {
-                await AuthenticateAsync(args).ConfigureAwait(false);
-            }
-
-            SetPartContext();
-
-            var testResults = await ExecuteRuleSetsAsync(args, registries).ConfigureAwait(false);
-
-            return new TestRun
-            {
-                CompletionTime = DateTime.UtcNow,
-                TestedFilePath = args.FabricItem,
-                RulesFilePath = PublicRulesFileDownloader.DisplayPath(args.RulesFilePath),
-                RulesCatalogPath = args.RulesCatalogPath,
-                Verbose = args.Verbose,
-                Results = testResults.Cast<RuleSetTestResult>()
-            };
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            return await RunAndReturnResultsCoreAsync(args, tokenProvider, registries).ConfigureAwait(false);
         }
 
         /// <summary>
         /// Overload that accepts a pre-built <see cref="ITokenProvider"/> (e.g. a delegated
         /// per-user token provider from a Blazor / ASP.NET host). Skips the
-        /// <see cref="FabricAuthenticationHelper"/>-based credential construction entirely
+        /// credential construction entirely
         /// so the caller controls token lifetime and audience.
         /// </summary>
         public async Task<TestRun> RunAndReturnResultsAsync(Args args, ITokenProvider tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
             if (tokenProvider == null) throw new ArgumentNullException(nameof(tokenProvider));
 
+            return await RunAndReturnResultsCoreAsync(args, tokenProvider, registries).ConfigureAwait(false);
+        }
+
+        /// <summary>Runs with the host-selected provider, or null for a local run.</summary>
+        public Task<TestRun> RunAndReturnResultsWithProviderAsync(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
+            => RunAndReturnResultsCoreAsync(args, tokenProvider, registries);
+
+        private async Task<TestRun> RunAndReturnResultsCoreAsync(Args args, ITokenProvider? tokenProvider, IEnumerable<JsonLogicOperatorRegistry> registries)
+        {
             _args = args;
             _tokenProvider = tokenProvider;
-
             var testResults = await ExecuteRuleSetsAsync(args, registries).ConfigureAwait(false);
-
             return new TestRun
             {
                 CompletionTime = DateTime.UtcNow,
@@ -193,13 +184,15 @@ namespace FabInspector.ClientLibrary
         /// </summary>
         public async Task<DiscoverRulesResponse> DiscoverRulesAsync(Args args)
         {
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            return await DiscoverRulesAsync(args, tokenProvider).ConfigureAwait(false);
+        }
+
+        /// <summary>Discovers rules with the host-selected provider, or null for local discovery.</summary>
+        public async Task<DiscoverRulesResponse> DiscoverRulesAsync(Args args, ITokenProvider? tokenProvider)
+        {
             _args = args;
-
-            if (args.AuthMethod != "local")
-            {
-                await AuthenticateAsync(args).ConfigureAwait(false);
-            }
-
+            _tokenProvider = tokenProvider;
             var resolvedRuleSets = await ResolveRuleSetsAsync(args).ConfigureAwait(false);
             var fileSystem = await CreateFileSystemAsync().ConfigureAwait(false);
 
@@ -226,37 +219,6 @@ namespace FabInspector.ClientLibrary
             };
         }
 
-        private async Task AuthenticateAsync(Args args)
-        {
-            TokenCredential credential;
-            switch (args.AuthMethod.ToLower())
-            {
-                case "interactive":
-                    credential = FabricAuthenticationHelper.CreateInteractiveCredential(args.ClientId, args.TenantId);
-                    break;
-                case "clientsecret":
-                    credential = FabricAuthenticationHelper.CreateClientSecretCredential(args.ClientId!, args.ClientSecret!, args.TenantId!);
-                    break;
-                case "certificate":
-                    credential = FabricAuthenticationHelper.CreateCertificateCredential(args.ClientId!, args.TenantId!, args.CertificatePath!, args.CertificatePassword);
-                    break;
-                case "federatedtoken":
-                    credential = FabricAuthenticationHelper.CreateFederatedTokenCredential(args.ClientId!, args.FederatedToken!, args.TenantId!);
-                    break;
-                case "managedidentity":
-                    credential = FabricAuthenticationHelper.CreateManagedIdentityCredential(args.ClientId);
-                    break;
-                case "azurecli":
-                    credential = FabricAuthenticationHelper.CreateAzureCliCredential(args.TenantId);
-                    break;
-                default:
-                    throw new ArgumentException($"Unsupported authentication method: {args.AuthMethod}");
-            }
-
-            _tokenProvider = new CachingTokenProvider(credential);
-            await _tokenProvider.GetTokenAsync(AuthenticationHelper.FabricScopes).ConfigureAwait(false);
-        }
-
         private async Task<IEnumerable<TestResult>?> RunSingleThreadedCoreAsync(InspectionRules rules, IEnumerable<JsonLogicOperatorRegistry> registries, IFabricFileSystem fileSystem)
         {
             try
@@ -280,7 +242,7 @@ namespace FabInspector.ClientLibrary
             // InspectionContextHolder.Current.
             //
             // For local-only runs (AuthMethod == "local", no Fabric workspace),
-            // AuthenticateAsync is skipped so _tokenProvider is null. Substitute
+            // No provider is supplied for local runs. Substitute
             // NullTokenProvider.Instance: it only throws if a remote operator
             // actually tries to acquire a token, leaving file-based operators free
             // to run without authentication.

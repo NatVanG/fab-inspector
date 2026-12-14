@@ -260,7 +260,7 @@ public partial class MainWindow : Window
 
         try
         {
-            await Main.AttendedRun(
+            var args = Main.CreateAttendedArgs(
                 FabricWorkspaceIdTextBox.Text?.Trim() ?? string.Empty,
                 FabricItemTextBox.Text?.Trim() ?? string.Empty,
                 rulesFilePath,
@@ -269,9 +269,9 @@ public partial class MainWindow : Window
                 VerboseCheckBox.IsChecked == true,
                 ParallelCheckBox.IsChecked == true,
                 JsonOutputCheckBox.IsChecked == true,
-                HtmlOutputCheckBox.IsChecked == true,
-                _pageRenderer,
-                _registries);
+                HtmlOutputCheckBox.IsChecked == true);
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+            await Main.Run(args, tokenProvider, _pageRenderer, _registries);
 
             SetStatus("Inspection completed.");
         }

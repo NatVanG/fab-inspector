@@ -44,7 +44,8 @@ public class FabInspectorTools
             FormatsString = string.Empty
         };
 
-        var testRun = await FabInspector.ClientLibrary.Main.RunAndReturnResultsAsync(args, _pageRenderer, _registries);
+        var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+        var testRun = await FabInspector.ClientLibrary.Main.RunAndReturnResultsWithProviderAsync(args, tokenProvider, _pageRenderer, _registries);
 
         return JsonSerializer.Serialize(testRun, new JsonSerializerOptions { WriteIndented = true });
     }
@@ -74,7 +75,8 @@ public class FabInspectorTools
             FormatsString = string.Empty
         };
 
-        var discoveredRules = await FabInspector.ClientLibrary.Main.DiscoverRulesAsync(args);
+        var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+        var discoveredRules = await FabInspector.ClientLibrary.Main.DiscoverRulesAsync(args, tokenProvider);
 
         return JsonSerializer.Serialize(discoveredRules, new JsonSerializerOptions { WriteIndented = true });
     }

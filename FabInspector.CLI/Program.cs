@@ -46,7 +46,8 @@ internal partial class Program
             Welcome();
             FabInspector.ClientLibrary.Main.WinMessageIssued += Main_MessageIssued;
             FabInspector.ClientLibrary.Main.CleanUpRootTempFolder();
-            await FabInspector.ClientLibrary.Main.Run(_parsedArgs, pageRenderer, operatorRegistries);
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(_parsedArgs.ToFabricAuthenticationOptions());
+            await FabInspector.ClientLibrary.Main.Run(_parsedArgs, tokenProvider, pageRenderer, operatorRegistries);
         }
         catch (Exception e)
         {

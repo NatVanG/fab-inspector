@@ -123,5 +123,17 @@ namespace FabInspector.ClientLibrary.Utils
         public string? FabricWorkspaceId { get; set; }
 
         public string? Tags { get; set; }
+
+        /// <summary>Maps the host's authentication selection to Fabric settings.</summary>
+        public FabricAuthenticationOptions ToFabricAuthenticationOptions() => new()
+        {
+            Method = AuthMethod,
+            TenantId = TenantId,
+            ClientId = ClientId,
+            ClientSecret = ClientSecret,
+            CertificatePath = CertificatePath,
+            CertificatePassword = CertificatePassword,
+            FederatedToken = FederatedToken
+        };
     }
 }

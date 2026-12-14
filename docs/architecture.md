@@ -10,7 +10,9 @@ The isolation boundary is the inspection request or run: mutable engine and ambi
 
 `Ric.Core` evaluates supplied rules against an `IPartQuery` and an injected
 `IFileSystem`. It does not choose a platform or discover input items.
-`FabInspector.Fabric` owns Fabric routing, queries, storage and authentication.
+`FabInspector.Fabric` owns Fabric routing, queries, storage and credential
+construction. Hosts select authentication and pass a per-run token provider
+to ClientLibrary.
 `FabInspector.ClientLibrary` loads rule files and catalogs, orchestrates runs
 and attaches provenance to neutral results. Hosts compose these components
 with their operator and rendering libraries.
@@ -19,6 +21,72 @@ with their operator and rendering libraries.
 `IFabricFileSystem` extends it with Fabric item discovery and scoping. A child
 part inherits its parent's file system and optional metadata policy. Fabric's
 policy preserves legacy annotations and report page metadata.
+
+## Project dependency graph
+
+The two views together show the production project dependency graph. Each dot
+marks the originating project; arrows from it point to that project's direct
+`ProjectReference` dependencies. Test projects, external packages and
+transitive references are not shown.
+
+### Hosts
+
+The shared libraries continue in the next diagram.
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 60, "rankSpacing": 100}}}%%
+flowchart LR
+  CLI["FabInspector.CLI"]
+  UI["FabInspector.AvaloniaUI"]
+  Win["FabInspector.WinForm"]
+  Client["FabInspector.ClientLibrary"]
+  Image["FabInspector.ImageLibrary"]
+  WinImage["FabInspector.WinImageLibrary"]
+  FabOps["FabInspector.Operators"]
+  RicOps["Ric.Operators"]
+
+  CLI --- cliOrigin((" "))
+  UI --- uiOrigin((" "))
+  Win --- winOrigin((" "))
+  cliOrigin --> Image & Client & FabOps & RicOps
+  uiOrigin --> Client & Image & FabOps & RicOps
+  winOrigin --> WinImage & Client & FabOps & RicOps
+
+  classDef origin fill:#555,stroke:#555,padding:0px
+  class cliOrigin,uiOrigin,winOrigin origin
+```
+
+### Shared libraries
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 60, "rankSpacing": 100}}}%%
+flowchart LR
+  Client["FabInspector.ClientLibrary"]
+  Image["FabInspector.ImageLibrary"]
+  WinImage["FabInspector.WinImageLibrary"]
+  FabOps["FabInspector.Operators"]
+  RicOps["Ric.Operators"]
+  Fabric["FabInspector.Fabric"]
+  Core["Ric.Core"]
+
+  Client --- clientOrigin((" "))
+  Image --- imageOrigin((" "))
+  WinImage --- winImageOrigin((" "))
+  FabOps --- fabOpsOrigin((" "))
+  Fabric --- fabricOrigin((" "))
+  RicOps --- ricOpsOrigin((" "))
+  clientOrigin --> Core & Fabric
+  imageOrigin --> Core & Fabric
+  winImageOrigin --> Core & Fabric
+  fabOpsOrigin --> Core & Fabric
+  fabricOrigin --> Core
+  ricOpsOrigin --> Core
+
+  classDef origin fill:#555,stroke:#555,padding:0px
+  class clientOrigin,imageOrigin,winImageOrigin,fabOpsOrigin,fabricOrigin,ricOpsOrigin origin
+```
+
+`Ric.Core` has no project dependencies.
 
 ## 1. Runtime components
 
@@ -46,8 +114,8 @@ flowchart LR
   B --> E["Main facade: shared HttpClient and factory"]
   D --> H["Create transient InspectionEngine"]
   E --> H
-  H --> I["Resolve rulesets and create one shared IFabricFileSystem per run"]
-  I --> J["RunAsync or RunAndReturnResultsAsync"]
+  H --> J["RunAsync or RunAndReturnResultsAsync"]
+  J --> I["Resolve rulesets and create the inspection filesystem"]
 
   classDef single fill:#e8f5e9,stroke:#2e7d32,stroke-width:1px,color:#000
   classDef perrun fill:#fff8e1,stroke:#f9a825,stroke-width:1px,color:#000
@@ -66,22 +134,25 @@ Notes:
 ```mermaid
 sequenceDiagram
     participant Host
+    participant Auth as FabricTokenProviderFactory
     participant Engine as InspectionEngine
     participant Holder as InspectionContextHolder
     participant Loader as RulesFileLoader/Catalog
     participant FS as IFabricFileSystem
     participant Insp as Inspector
+    participant Eval as RuleEvaluator
     participant Ops as Json.Logic Operators
 
-    Host->>Engine: RunAsync(args, renderer, registries)
-    Engine->>Engine: AuthenticateAsync(...) if AuthMethod != local
+    Host->>Auth: CreateAsync(host-selected authentication)
+    Auth-->>Host: token provider, or null for local
+    Host->>Engine: RunAsync(args, tokenProvider, renderer, registries)
     Engine->>Engine: Build FabricInspectionContext\n(HttpClient, workspace/item, TokenProvider)
     Engine->>Holder: PushScope(context)
     Holder-->>Engine: IDisposable scope
 
     Engine->>Loader: ResolveRuleSetsAsync(...)
     Loader-->>Engine: Resolved rulesets
-    Engine->>FS: Create via injected factory once per run
+    Engine->>FS: Create via injected factory for inspection
     Engine->>FS: Set ScopedItemTypes from all resolved rulesets
 
     loop each ruleset
@@ -89,15 +160,22 @@ sequenceDiagram
         Engine->>Insp: new Inspector(rules, registries, fileSystem)
         Engine->>Insp: Inspect()
         Insp->>Holder: read/write Current context fields
-        Insp->>Ops: evaluate JsonLogic operators
+        Insp->>Eval: Evaluate selected rules and query
+        Eval->>Ops: evaluate JsonLogic operators
         Ops->>Holder: Require(...) / Current
-        Ops-->>Insp: operator result
+        Ops-->>Eval: operator result
+        Eval-->>Insp: neutral results
         Insp-->>Engine: TestResult[]
+        Engine->>Engine: Attach ruleset provenance
     end
 
     Engine->>Holder: Dispose run scope
     Engine-->>Host: TestRun / output stream
 ```
+
+For PNG output, the field-map inspection creates a separate filesystem through
+the same factory. Rules and catalog loading may separately access OneLake using
+the run's token provider.
 
 ## 4. Concurrent flow and per-task ambient cloning
 
@@ -105,7 +183,7 @@ When `args.Parallel == true`, `InspectionEngine.ExecuteSingleRuleSetAsync(...)` 
 
 Critical detail:
 
-- A single shared ambient context would race because `Inspector` mutates fields like `RuleName`, `Part`, `ItemPath`, and `FabricItem`.
+- A single shared ambient context would race because `RuleEvaluator` mutates fields like `RuleName`, `Part` and `ItemPath`, while the Fabric inspector updates `FabricItem`.
 - To prevent this, each parallel task creates `perTaskContext = ambient with { }` and pushes it via `InspectionContextHolder.PushScope(...)`.
 - The run-level `IFabricFileSystem` is intentionally shared because its remote item-definition cache is thread-safe and should serve all buckets in the same run.
 
@@ -183,6 +261,8 @@ Because those mutable fields are evaluation-local, parallel paths must not share
 - `Main` remains a static facade for CLI/WinForm/MCP compatibility.
 - Each static entrypoint still constructs a fresh `InspectionEngine` per call.
 - The static event (`WinMessageIssued`) is a forwarding surface from per-engine `MessageIssued` events.
+- Older engine and facade entry points select a provider from `Args` via the Fabric factory for compatibility. New hosts should select or provide a token provider themselves and use the explicit-provider entry points.
+- The previous `FabInspector.Core` assembly and namespaces were renamed to `Ric.Core`; no compatibility shim is provided for that rename.
 
 This keeps existing host code working while preserving per-run isolation guarantees.
 
@@ -213,8 +293,8 @@ sequenceDiagram
     participant INS as Inspector and Operators
 
     U->>API: POST inspect
-    API->>DI: Resolve HttpClient singleton
-    API->>ENG: new InspectionEngine(HttpClient)
+    API->>DI: Resolve transient InspectionEngine
+    API->>ENG: Supply request-specific token provider
     API->>ENG: RunAndReturnResultsAsync(args, tokenProvider, ...)
 
     ENG->>H: PushScope(request context)
@@ -265,4 +345,4 @@ Implications:
 - The shared filesystem stays request-scoped, not process-scoped, so cached item definitions do not cross user boundaries.
 - Ambient inspection state is isolated by `AsyncLocal` scope per async flow.
 - Parallel execution inside one request remains isolated by per-task context cloning (section 4).
-- Cross-user contamination is prevented as long as hosts do not reuse `InspectionEngine` instances between requests.
+- Use a separate engine, filesystem and appropriately scoped identity per request; do not use the process-wide `Main` facade for multi-user isolation. Other shared services and operator behavior must also be assessed for safe concurrent use.

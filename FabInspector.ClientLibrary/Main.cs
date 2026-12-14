@@ -37,6 +37,14 @@ namespace FabInspector.ClientLibrary
 
         public static async Task AttendedRun(string fabricWorkspaceId, string fabricItem, string rulesFilePath, string rulesCatalogPath, string outputPath, bool verbose, bool parallel, bool jsonOutput, bool htmlOutput, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
         {
+            var args = CreateAttendedArgs(fabricWorkspaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput);
+            var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions()).ConfigureAwait(false);
+            await Run(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
+        }
+
+        /// <summary>Builds the standard desktop host's attended-run settings.</summary>
+        public static Args CreateAttendedArgs(string fabricWorkspaceId, string fabricItem, string rulesFilePath, string rulesCatalogPath, string outputPath, bool verbose, bool parallel, bool jsonOutput, bool htmlOutput)
+        {
             var hasRulesFilePath = !string.IsNullOrWhiteSpace(rulesFilePath);
             var hasRulesCatalogPath = !string.IsNullOrWhiteSpace(rulesCatalogPath);
 
@@ -61,9 +69,7 @@ namespace FabInspector.ClientLibrary
                 authmethod = "interactive";
             }
 
-            var args = new Args { FabricWorkspaceId = fabricWorkspaceId, FabricItem = fabricItem, RulesFilePath = rulesFilePath, RulesCatalogPath = rulesCatalogPath, OutputPath = outputPath, FormatsString = formatsString, VerboseString = verboseString, ParallelString = parallelString, AuthMethod = authmethod };
-
-            await Run(args, pageRenderer, registries);
+            return new Args { FabricWorkspaceId = fabricWorkspaceId, FabricItem = fabricItem, RulesFilePath = rulesFilePath, RulesCatalogPath = rulesCatalogPath, OutputPath = outputPath, FormatsString = formatsString, VerboseString = verboseString, ParallelString = parallelString, AuthMethod = authmethod };
         }
 
         public static InspectionRules DeserialiseRulesFromPath(string rulesPath)
@@ -81,6 +87,22 @@ namespace FabInspector.ClientLibrary
             try
             {
                 await engine.RunAsync(args, pageRenderer, registries).ConfigureAwait(false);
+            }
+            finally
+            {
+                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+            }
+        }
+
+        /// <summary>Runs with the host-selected provider, or null for a local run.</summary>
+        public static async Task Run(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
+        {
+            _args = args;
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
+            using var hook = HookEngine(engine);
+            try
+            {
+                await engine.RunAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
             }
             finally
             {
@@ -128,10 +150,42 @@ namespace FabInspector.ClientLibrary
             }
         }
 
+        /// <summary>Discovers rules with the host-selected provider, or null for local discovery.</summary>
+        public static async Task<DiscoverRulesResponse> DiscoverRulesAsync(Args args, ITokenProvider? tokenProvider)
+        {
+            _args = args;
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
+            using var hook = HookEngine(engine);
+            try
+            {
+                return await engine.DiscoverRulesAsync(args, tokenProvider).ConfigureAwait(false);
+            }
+            finally
+            {
+                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+            }
+        }
+
+        /// <summary>Returns results using the host-selected provider, or null for a local run.</summary>
+        public static async Task<TestRun> RunAndReturnResultsWithProviderAsync(Args args, ITokenProvider? tokenProvider, IReportPageWireframeRenderer pageRenderer, IEnumerable<JsonLogicOperatorRegistry> registries)
+        {
+            _args = args;
+            var engine = new InspectionEngine(_httpClient, _fileSystemFactory);
+            using var hook = HookEngine(engine);
+            try
+            {
+                return await engine.RunAndReturnResultsWithProviderAsync(args, tokenProvider, pageRenderer, registries).ConfigureAwait(false);
+            }
+            finally
+            {
+                _tokenProvider = engine.TokenProvider ?? _tokenProvider;
+            }
+        }
+
         /// <summary>
         /// Overload that accepts a pre-built <see cref="ITokenProvider"/> (e.g. a delegated
         /// per-user token provider from a Blazor / ASP.NET host). Skips the
-        /// <see cref="FabricAuthenticationHelper"/>-based credential construction entirely
+        /// credential construction entirely
         /// so the caller controls token lifetime and audience.
         /// Internally constructs a fresh <see cref="InspectionEngine"/> per call so
         /// concurrent hosts no longer share per-run state through static fields.

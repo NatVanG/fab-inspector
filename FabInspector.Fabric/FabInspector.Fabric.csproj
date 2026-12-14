@@ -8,5 +8,6 @@
     <InternalsVisibleTo Include="FabInspector.Tests" />
     <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
     <PackageReference Include="Azure.Core" Version="1.53.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
   </ItemGroup>
 </Project>

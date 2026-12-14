@@ -284,7 +284,9 @@ namespace FabInspector.WinForm
 
             try
             {
-                await Main.AttendedRun(fabricWorskpaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput, _pageRenderer!, _registries!);
+                var args = Main.CreateAttendedArgs(fabricWorskpaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput);
+                var tokenProvider = await FabricTokenProviderFactory.CreateAsync(args.ToFabricAuthenticationOptions());
+                await Main.Run(args, tokenProvider, _pageRenderer!, _registries!);
             }
             finally
             {

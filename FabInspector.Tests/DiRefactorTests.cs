@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Azure.Core;
+using Azure.Identity;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Hosting;
 using FabInspector.ClientLibrary.Utils;
@@ -17,6 +20,90 @@ namespace FabInspector.Tests;
 [NonParallelizable]
 public class DiRefactorTests
 {
+    [TestCase("interactive", typeof(InteractiveBrowserCredential))]
+    [TestCase("azurecli", typeof(AzureCliCredential))]
+    [TestCase("managedidentity", typeof(ManagedIdentityCredential))]
+    [TestCase("clientsecret", typeof(ClientSecretCredential))]
+    [TestCase("federatedtoken", typeof(ClientAssertionCredential))]
+    public void FabricTokenProviderFactory_CreatesSelectedCredential(string method, Type expectedType)
+    {
+        var options = new FabricAuthenticationOptions
+        {
+            Method = method.ToUpperInvariant(),
+            TenantId = "tenant",
+            ClientId = "client",
+            ClientSecret = "secret",
+            FederatedToken = "assertion"
+        };
+
+        Assert.That(FabricTokenProviderFactory.CreateCredential(options), Is.TypeOf(expectedType));
+    }
+
+    [Test]
+    public async Task FabricTokenProviderFactory_LocalAndInvalidMethods()
+    {
+        Assert.That(await FabricTokenProviderFactory.CreateAsync(new FabricAuthenticationOptions { Method = "LOCAL" }), Is.Null);
+        var error = Assert.ThrowsAsync<ArgumentException>(async () =>
+            await FabricTokenProviderFactory.CreateAsync(new FabricAuthenticationOptions { Method = "unknown" }));
+        Assert.That(error!.Message, Does.Contain("unknown"));
+    }
+
+    [Test]
+    public void Args_MapsAllAuthenticationSettingsForTheHost()
+    {
+        var args = new Args
+        {
+            AuthMethod = "certificate",
+            TenantId = "tenant",
+            ClientId = "client",
+            ClientSecret = "secret",
+            CertificatePath = "certificate.pfx",
+            CertificatePassword = "password",
+            FederatedToken = "assertion"
+        };
+        var options = args.ToFabricAuthenticationOptions();
+        Assert.That(options.Method, Is.EqualTo(args.AuthMethod));
+        Assert.That(options.TenantId, Is.EqualTo(args.TenantId));
+        Assert.That(options.ClientId, Is.EqualTo(args.ClientId));
+        Assert.That(options.ClientSecret, Is.EqualTo(args.ClientSecret));
+        Assert.That(options.CertificatePath, Is.EqualTo(args.CertificatePath));
+        Assert.That(options.CertificatePassword, Is.EqualTo(args.CertificatePassword));
+        Assert.That(options.FederatedToken, Is.EqualTo(args.FederatedToken));
+    }
+
+    [Test]
+    public void FabricTokenProviderFactory_CreatesCertificateCredential()
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=inspection-test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.pfx");
+        try
+        {
+            File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, "test-password"));
+            var options = new FabricAuthenticationOptions
+            {
+                Method = "certificate",
+                TenantId = "tenant",
+                ClientId = "client",
+                CertificatePath = path,
+                CertificatePassword = "test-password"
+            };
+            Assert.That(FabricTokenProviderFactory.CreateCredential(options), Is.TypeOf<ClientCertificateCredential>());
+        }
+        finally
+        {
+            DeleteIfExists(path);
+        }
+    }
+
+    [Test]
+    public void CredentialCompatibilityHelper_ForwardsToFabric()
+    {
+        var credential = FabInspector.ClientLibrary.Utils.FabricAuthenticationHelper.CreateAzureCliCredential();
+        Assert.That(credential, Is.TypeOf<AzureCliCredential>());
+    }
+
     [Test]
     public void AddFabInspectorCore_RegistersSingletonHttpClient()
     {
@@ -239,6 +326,47 @@ public class DiRefactorTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task InspectionEngine_ExplicitProvider_IsUsedForDiscoveryAndInspection(bool provideToken)
+    {
+        var itemPath = CreateTempJsonFile("{}", ".json");
+        var rulesPath = CreateTempJsonFile("""{"rules":[{"name":"test","itemType":"json","test":[true,true]}]}""", ".json");
+        try
+        {
+            var args = CreateLocalArgs(itemPath, rulesPath);
+            args.AuthMethod = "invalid-if-selected";
+            var factory = new RecordingFileSystemFactory();
+            using var client = new HttpClient();
+            var engine = new InspectionEngine(client, factory);
+            ITokenProvider? provider = provideToken ? new CachingTokenProvider(new FakeTokenCredential()) : null;
+
+            var discovery = await engine.DiscoverRulesAsync(args, provider);
+            Assert.That(discovery.Rules, Has.Count.EqualTo(1));
+            Assert.That(factory.TokenProvider, Is.SameAs(provider));
+
+            var run = await engine.RunAndReturnResultsWithProviderAsync(args, provider, new NoOpReportPageWireframeRenderer(), []);
+            Assert.That(run.Results.Single().Pass, Is.True);
+            Assert.That(factory.TokenProvider, Is.SameAs(provider));
+            Assert.That(engine.TokenProvider, Is.SameAs(provider));
+
+            args.FormatsString = "GitHub";
+            await engine.RunAsync(args, provider, new NoOpReportPageWireframeRenderer(), []);
+            Assert.That(factory.Calls, Is.EqualTo(3));
+            Assert.That(factory.TokenProvider, Is.SameAs(provider));
+            Assert.That(engine.ErrorCount, Is.Zero);
+
+            await engine.DiscoverRulesAsync(args, null);
+            Assert.That(factory.TokenProvider, Is.Null);
+            Assert.That(engine.TokenProvider, Is.Null);
+        }
+        finally
+        {
+            DeleteIfExists(itemPath);
+            DeleteIfExists(rulesPath);
+        }
+    }
+
     [Test]
     public async Task InspectionEngine_DiscoverRulesAsync_FiltersByAnyTagCaseInsensitive()
     {
@@ -407,6 +535,7 @@ public class DiRefactorTests
         public int Calls { get; private set; }
         public string? Item { get; private set; }
         public HttpClient? HttpClient { get; private set; }
+        public ITokenProvider? TokenProvider { get; private set; }
 
         public Task<IFabricFileSystem> CreateAsync(string? workspaceId, string? item,
             ITokenProvider? tokenProvider, HttpClient httpClient)
@@ -414,6 +543,7 @@ public class DiRefactorTests
             Calls++;
             Item = item;
             HttpClient = httpClient;
+            TokenProvider = tokenProvider;
             return Task.FromResult<IFabricFileSystem>(new FabricLocalFileSystem(item ?? string.Empty));
         }
     }
