@@ -125,7 +125,7 @@ Displays all CLI options and short descriptions.
 
 The CLI, MCP server (`serve`), and Avalonia UI use the same directory-scope allowlist on Windows, Linux, and macOS. Local rules files and authenticated OneLake rules/catalogs are unaffected. This is a policy for anonymous rules downloads, not a firewall for other operators or a sandbox for rule execution.
 
-Edit the external **`App.config` beside the application executable or entry DLL**. Use that exact filename and capitalization, including on case-sensitive file systems. Both CLI and Avalonia release packages include the default configuration below, approving the bundled rules-library scope. For `dotnet run`, edit the copy in the application's build output directory, or edit the source template before building. The loader uses the application directory (`AppContext.BaseDirectory`), not the current working directory, the catalog directory, or automatically named `.dll.config` files.
+Edit the external **`App.config` beside the application executable or entry DLL**. Use that exact filename and capitalization, including on case-sensitive file systems. CLI, Avalonia, and WinForm build and publish outputs include the shared configuration template below, approving the bundled rules-library scope. For `dotnet run`, edit the copy in the application's build output directory, or edit the source template before building. The loader uses the application directory (`AppContext.BaseDirectory`), not the current working directory, the catalog directory, or automatically named `.dll.config` files.
 
 For example:
 
