@@ -143,7 +143,7 @@ sequenceDiagram
     participant Eval as RuleEvaluator
     participant Ops as Json.Logic Operators
 
-    Host->>Auth: CreateAsync(host-selected authentication)
+    Host->>Auth: CreateLazy(host-selected authentication)
     Auth-->>Host: token provider, or null for local
     Host->>Engine: RunAsync(args, tokenProvider, renderer, registries)
     Engine->>Engine: Build FabricInspectionContext\n(HttpClient, workspace/item, TokenProvider)
@@ -264,7 +264,7 @@ Because those mutable fields are evaluation-local, parallel paths must not share
 - Older engine and facade entry points select a provider from `Args` via the Fabric factory. Explicit-provider calls do not store their provider in the legacy static slot. The legacy implicit rules loader and static events, counters and cleanup state remain process-wide and are not a multi-user boundary.
 - First-party hosts use `FabricTokenProviderFactory.CreateLazy`: token acquisition and authentication prompts occur at first remote use. Invalid configuration or credential construction can still fail earlier.
 - `CachingTokenProvider` is scoped to its credential and caches by requested scope, refreshing at `RefreshOn` or before expiry. Reuse it only within the same identity and tenant. A renewable federated assertion callback is available to library hosts; the existing fixed token cannot renew itself.
-- Owned authenticated `HttpClient` instances for Fabric and Power BI API calls do not follow redirects. Fabric and Power BI API URLs, continuation links and Fabric operation locations are checked before acquiring a token. Injected clients are caller-controlled: hosts must disable automatic redirects and must not add cross-origin authentication handlers. OneLake downloads and uploads use the Azure Storage SDK's transport, not this `HttpClient` policy. SQL analytics endpoints are restricted to `*.datawarehouse.fabric.microsoft.com` on port 1433 with certificate validation.
+- Owned authenticated `HttpClient` instances for Fabric and Power BI API calls do not follow redirects. Fabric and Power BI API URLs and continuation links are checked before acquiring a token. For item-definition LROs, an operation ID is used to construct the polling URL on the canonical Fabric API host; if no ID is provided, the returned location is validated instead. SQL metadata-refresh polling validates the returned location. Injected clients are caller-controlled: hosts must disable automatic redirects and must not add cross-origin authentication handlers. OneLake downloads and uploads use the Azure Storage SDK's transport, not this `HttpClient` policy. SQL analytics endpoints are restricted to `*.datawarehouse.fabric.microsoft.com` on port 1433 with certificate validation.
 - The previous `FabInspector.Core` assembly and namespaces were renamed to `Ric.Core`; no compatibility shim is provided for that rename.
 
 The static facade is not suitable for concurrent multi-user isolation.
