@@ -164,7 +164,8 @@ jobs:
             -rules "$rules_url" -formats GitHub 2>&1)
           status=$?
           set -e
-          printf '%s\n' "$output" | sed 's/^/  /'
+          # GitHub format returns a failure status; avoid emitting its workflow commands.
+          printf '%s\n' "$output" | sed 's/::/: :/g'
           test "$status" -eq 1
           grep -Fq "$expected" <<< "$output"
         }
