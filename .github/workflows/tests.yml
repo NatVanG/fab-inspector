@@ -161,12 +161,13 @@ jobs:
             --mount "type=bind,source=$PWD,target=/work,readonly" \
             fab-inspector-policy-test \
             -fabricitem /work/FabInspector.Tests/Files/pbip/Base-rules-passes.Report \
-            -rules "$rules_url" -formats Console 2>&1)
+            -rules "$rules_url" -formats GitHub 2>&1)
           status=$?
           set -e
-          printf '%s\n' "$output"
+          # GitHub format returns a failure status; avoid emitting its workflow commands.
+          printf '%s\n' "$output" | sed 's/::/: :/g'
           test "$status" -eq 1
-          grep -F "$expected" <<< "$output"
+          grep -Fq "$expected" <<< "$output"
         }
         run_failed "is not allowed" https://rules.invalid/rules.json
         policy="$RUNNER_TEMP/rules-policy.config"
