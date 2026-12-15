@@ -120,6 +120,69 @@ jobs:
     - name: Execute unit tests
       run: dotnet test
 
+    - name: Verify external policy in single-file publications
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
+        foreach ($hostName in @('CLI', 'AvaloniaUI')) {
+          $selfContained = ($hostName -eq 'AvaloniaUI').ToString().ToLowerInvariant()
+          $output = Join-Path $env:RUNNER_TEMP "policy-publish-$hostName"
+          dotnet publish "FabInspector.$hostName/FabInspector.$hostName.csproj" `
+            -c Release -r $rid --self-contained $selfContained `
+            -p:PublishSingleFile=true -p:PublishTrimmed=false -o $output
+          if ($LASTEXITCODE -ne 0) { throw "Publishing $hostName failed." }
+          if (!(Test-Path (Join-Path $output 'App.config') -PathType Leaf)) {
+            throw "$hostName single-file publication is missing its external App.config."
+          }
+        }
+
+  rules-url-policy-docker:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Build CLI image
+      run: docker build -f FabInspector.CLI/Dockerfile -t fab-inspector-policy-test .
+
+    - name: Verify default denial and read-only configuration mounting
+      shell: bash
+      run: |
+        set -euo pipefail
+        run_failed() {
+          local expected="$1"
+          local rules_url="$2"
+          shift 2
+          set +e
+          output=$(docker run --rm "$@" \
+            --mount "type=bind,source=$PWD,target=/work,readonly" \
+            fab-inspector-policy-test \
+            -fabricitem /work/FabInspector.Tests/Files/pbip/Base-rules-passes.Report \
+            -rules "$rules_url" -formats GitHub 2>&1)
+          status=$?
+          set -e
+          # GitHub format returns a failure status; avoid emitting its workflow commands.
+          printf '%s\n' "$output" | sed 's/::/: :/g'
+          test "$status" -eq 1
+          grep -Fq "$expected" <<< "$output"
+        }
+        run_failed "is not allowed" https://rules.invalid/rules.json
+        policy="$RUNNER_TEMP/rules-policy.config"
+        printf '%s\n' '<configuration><appSettings><add key="RulesUrlPolicy.Mode" value="Invalid" /></appSettings></configuration>' > "$policy"
+        chmod 644 "$policy"
+        run_failed "Rules URL policy requires RulesUrlPolicy.Mode=Allowlist" https://rules.invalid/rules.json \
+          --mount "type=bind,source=$policy,target=/app/App.config,readonly"
+        printf '%s\n' '<configuration><appSettings><add key="RulesUrlPolicy.Mode" value="Allowlist" /><add key="RulesUrlPolicy.AllowedPrefix.0" value="https://rules.invalid:1/approved/" /></appSettings></configuration>' > "$policy"
+        # An approved scope reaches the transport; port 1 has no listener in this container.
+        run_failed "Could not download rules URL" https://rules.invalid:1/approved/rules.json \
+          --add-host rules.invalid:127.0.0.1 \
+          --mount "type=bind,source=$policy,target=/app/App.config,readonly"
+        run_failed "is not allowed" https://rules.invalid:1/approved-other/rules.json \
+          --mount "type=bind,source=$policy,target=/app/App.config,readonly"
+
   cli-runs-on-net11-only:
 
     # Publishes the CLI exactly as the release does (framework-dependent,

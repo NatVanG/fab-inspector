@@ -34,6 +34,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\FabInspector.CLI\App.config" Link="App.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <TargetPath>App.config</TargetPath>
+    </None>
     <None Include="..\LICENSE" Link="LICENSE">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
@@ -50,6 +56,8 @@
   <ItemGroup>
     <ProjectReference Include="..\FabInspector.WinImageLibrary\FabInspector.WinImageLibrary.csproj" />
     <ProjectReference Include="..\FabInspector.ClientLibrary\FabInspector.ClientLibrary.csproj" />
+    <ProjectReference Include="..\FabInspector.Operators\FabInspector.Operators.csproj" />
+    <ProjectReference Include="..\Ric.Operators\Ric.Operators.csproj" />
   </ItemGroup>
 
   <ItemGroup>

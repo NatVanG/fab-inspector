@@ -1,8 +1,8 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -25,14 +25,14 @@ namespace FabInspector.Operators;
 /// </para>
 /// Parameters (positional array in rule JSON):
 /// <list type="number">
-///   <item><description><b>workspaceIds</b> (required) – a single workspace-ID string, a JSON array of workspace-ID strings, or a comma-separated list. Defaults to <see cref="FabInspector.Core.Inspection.InspectionContext.FabricWorkspaceId"/> when omitted or empty.</description></item>
+///   <item><description><b>workspaceIds</b> (required) – a single workspace-ID string, a JSON array of workspace-ID strings, or a comma-separated list. Defaults to <see cref="FabricInspectionContext.FabricWorkspaceId"/> when omitted or empty.</description></item>
 ///   <item><description><b>lineage</b> (optional bool) – return lineage info.</description></item>
 ///   <item><description><b>datasourceDetails</b> (optional bool) – return data source details.</description></item>
 ///   <item><description><b>datasetSchema</b> (optional bool) – return dataset schema (tables, columns, measures).</description></item>
 ///   <item><description><b>datasetExpressions</b> (optional bool) – return dataset expressions (DAX / Mashup).</description></item>
 ///   <item><description><b>getArtifactUsers</b> (optional bool) – return user details for Power BI items.</description></item>
 /// </list>
-/// Requires <see cref="FabInspector.Core.Inspection.InspectionContext.HttpClient"/> and <see cref="FabInspector.Core.Inspection.InspectionContext.TokenProvider"/> to be configured.
+/// Requires <see cref="FabricInspectionContext.HttpClient"/> and <see cref="FabricInspectionContext.TokenProvider"/> to be configured.
 /// </summary>
 [Operator("scannerapi")]
 [JsonConverter(typeof(ScannerApiJsonConverter))]
@@ -75,7 +75,7 @@ public class ScannerApiRule : Json.Logic.Rule
     public override JsonNode? Apply(JsonNode? data, JsonNode? contextData = null)
     {
         var stopwatch = Stopwatch.StartNew();
-        var ctx = InspectionContextHolder.Require("scannerapi");
+        var ctx = FabricInspectionContext.Require("scannerapi");
         var httpClient = ctx.HttpClient;
         var tokenProvider = ctx.TokenProvider;
 

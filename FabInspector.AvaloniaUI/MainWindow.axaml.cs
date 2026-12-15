@@ -7,7 +7,8 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
+using Ric.Core;
+using FabInspector.Fabric;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
     private readonly ServiceProvider _serviceProvider;
     private readonly IReportPageWireframeRenderer _pageRenderer;
     private readonly IEnumerable<JsonLogicOperatorRegistry> _registries;
+    private readonly InteractiveTokenProviderCache _tokenProviders = new(FabricTokenProviderFactory.CreateLazy);
     private bool _syncingRulesInputs;
 
     public MainWindow()
@@ -259,7 +261,7 @@ public partial class MainWindow : Window
 
         try
         {
-            await Main.AttendedRun(
+            var args = Main.CreateAttendedArgs(
                 FabricWorkspaceIdTextBox.Text?.Trim() ?? string.Empty,
                 FabricItemTextBox.Text?.Trim() ?? string.Empty,
                 rulesFilePath,
@@ -268,11 +270,12 @@ public partial class MainWindow : Window
                 VerboseCheckBox.IsChecked == true,
                 ParallelCheckBox.IsChecked == true,
                 JsonOutputCheckBox.IsChecked == true,
-                HtmlOutputCheckBox.IsChecked == true,
-                _pageRenderer,
-                _registries);
+                HtmlOutputCheckBox.IsChecked == true);
+            var tokenProvider = _tokenProviders.GetProvider(args.ToFabricAuthenticationOptions());
+            var errorsBeforeRun = Main.ErrorCount;
+            await Main.Run(args, tokenProvider, _pageRenderer, _registries);
 
-            SetStatus("Inspection completed.");
+            SetStatus(Main.ErrorCount > errorsBeforeRun ? "Inspection failed." : "Inspection completed.");
         }
         catch (Exception ex)
         {

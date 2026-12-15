@@ -1,5 +1,5 @@
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core.Exceptions;
+using Ric.Core.Exceptions;
 
 namespace FabInspector.Tests
 {
@@ -68,7 +68,7 @@ namespace FabInspector.Tests
 
                 var reader = new RulesCatalogReader(null);
 
-                var ex = Assert.ThrowsAsync<FabInspectorException>(async () => await reader.ReadResolvedRuleSetsAsync(catalogPath));
+                var ex = Assert.ThrowsAsync<InspectionException>(async () => await reader.ReadResolvedRuleSetsAsync(catalogPath));
                 Assert.That(ex!.Message.Contains("has an invalid type"));
             }
             finally

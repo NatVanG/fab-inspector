@@ -14,7 +14,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FabInspector.Core\FabInspector.Core.csproj" />
+    <Using Include="FabInspector.Fabric" />
+    <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
+    <ProjectReference Include="..\FabInspector.Fabric\FabInspector.Fabric.csproj" />
   </ItemGroup>
 
 </Project>

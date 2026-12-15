@@ -1,8 +1,8 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
@@ -17,8 +17,8 @@ namespace FabInspector.Operators;
 /// Handles the `daxquery` operation.
 /// Executes a DAX query against a Fabric semantic model using the Fabric REST API
 /// and returns the query result as a JSON node.
-/// Requires <see cref="FabInspector.Core.Inspection.InspectionContext.HttpClient"/>, <see cref="FabInspector.Core.Inspection.InspectionContext.FabricWorkspaceId"/>,
-/// and <see cref="FabInspector.Core.Inspection.InspectionContext.FabricItem"/> to be populated before invocation.
+/// Requires <see cref="FabricInspectionContext.HttpClient"/>, <see cref="FabricInspectionContext.FabricWorkspaceId"/>,
+/// and <see cref="FabricInspectionContext.FabricItem"/> to be populated before invocation.
 /// </summary>
 /// TODO: support local model querying through the PBI Desktop debug port?
 [Operator("daxquery")]
@@ -56,7 +56,7 @@ public class DaxQueryRule : Json.Logic.Rule
         var queryValue = Query.Apply(data, contextData);
         var strQuery = queryValue?.Stringify();
 
-        var ctx = InspectionContextHolder.Require("daxquery");
+        var ctx = FabricInspectionContext.Require("daxquery");
 
         var workspaceId = WorspaceId?.Apply(data, contextData)?.Stringify();
         workspaceId = workspaceId!.Equals(Utils.Constants.ContextFabricWorkspace, StringComparison.OrdinalIgnoreCase) ? ctx.FabricWorkspaceId : workspaceId;

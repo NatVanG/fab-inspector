@@ -1,6 +1,6 @@
-using FabInspector.Core;
-using FabInspector.Core.Exceptions;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Exceptions;
+using Ric.Core.Output;
 using FabInspector.ClientLibrary.Utils;
 
 namespace FabInspector.ClientLibrary.Output
@@ -70,7 +70,7 @@ namespace FabInspector.ClientLibrary.Output
                 {
                     if (context.IsOneLakeOutput)
                     {
-                        throw new FabInspectorException(string.Format("Output directory already exists at \"{0}\" and overwriteoutput is false.", outputPNGDirPath));
+                        throw new InspectionException(string.Format("Output directory already exists at \"{0}\" and overwriteoutput is false.", outputPNGDirPath));
                     }
 
                     var eventArgs = context.OnDialogMessage(MessageTypeEnum.Dialog, string.Format("Directory already exists at \"{0}\". Do you want to overwrite existing content?", outputPNGDirPath));

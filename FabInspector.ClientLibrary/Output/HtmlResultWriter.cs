@@ -1,5 +1,5 @@
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
+using Ric.Core;
 
 namespace FabInspector.ClientLibrary.Output
 {

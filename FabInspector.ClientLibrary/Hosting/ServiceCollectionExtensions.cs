@@ -1,4 +1,6 @@
 using System.Net.Http;
+using FabInspector.Fabric;
+using Ric.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FabInspector.ClientLibrary.Hosting
@@ -9,23 +11,22 @@ namespace FabInspector.ClientLibrary.Hosting
     /// then resolve per-run services through an <see cref="IServiceScope"/>.
     /// </summary>
     /// <remarks>
-    /// Operator registrations and the inspection engine itself are added in later
-    /// phases of the DI refactor; this initial extension exists to give every host a
-    /// single, consistent place to wire up FabInspector services.
+    /// Operator registrations remain the responsibility of each host.
     /// </remarks>
     public static class ServiceCollectionExtensions
     {
         /// <summary>
         /// Registers the process-wide collaborators that every inspection host needs.
-        /// Currently registers a singleton <see cref="HttpClient"/>; future phases will
-        /// add the inspection engine and operator graph here.
+        /// Registers shared services and a transient inspection engine.
         /// </summary>
         public static IServiceCollection AddFabInspectorCore(this IServiceCollection services)
         {
             // HttpClient is thread-safe and intended to be reused process-wide. Registering
             // it as a singleton matches the existing FabInspector pattern (one shared
             // HttpClient on Main) and avoids socket-exhaustion from per-call construction.
-            services.AddSingleton<HttpClient>();
+            services.AddSingleton(_ => FabricHttpSecurity.CreateHttpClient());
+            services.AddSingleton<IFabricFileSystemFactory, FabricFileSystemFactory>();
+            services.AddTransient<InspectionEngine>();
 
             return services;
         }

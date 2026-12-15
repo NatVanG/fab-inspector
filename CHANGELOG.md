@@ -5,7 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.2.0] - 2026-12-14
+
+### Breaking
+- Renamed the `FabInspector.Core` project, assembly, and namespaces to `Ric.Core` without a compatibility shim. Fabric-specific types have moved to `FabInspector.Fabric`.
+- Public HTTPS rules downloads now require approved directory scopes in an external `App.config` beside the application. Missing policies and empty allowlists block public downloads; local files and authenticated OneLake loading are unchanged.
+
+### Added
+- Added support for renewable federated assertions for library hosts.
+- Shared URL-directory allowlist enforcement for CLI/MCP and Avalonia, including validation before every redirect. Native release packages and Docker publications retain the external configuration; Docker deployments can mount `/app/App.config` read-only.
+- The bundled configuration approves `https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/` by default.
+
+### Changed
+- Separated Fabric routing, item queries, storage, and credential construction into `FabInspector.Fabric`; rule loading and catalog orchestration remain in `FabInspector.ClientLibrary`.
+- The Avalonia desktop app now reuses its interactive authentication provider across runs in the current app session, avoiding repeated sign-in prompts when the cached token remains valid. Local runs remain unauthenticated, and credentials are not persisted across app restarts.
+
+## [4.1.0] - 2026-12-14
 
 ### Added
 - Support for anonymous HTTPS `.json` rules files and catalog ruleset URLs, with URL validation, a strict 10 MB payload limit, bounded redirects, download timeouts, and progress messages. Local and authenticated OneLake loading remain unchanged.

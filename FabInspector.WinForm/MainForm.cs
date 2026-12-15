@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
+using Ric.Core;
+using FabInspector.Fabric;
 using FabInspector.Operators;
 using Ric.Operators;
 
@@ -131,9 +132,9 @@ namespace FabInspector.WinForm
             Clear();
         }
 
-        private void Main_MessageIssued(object? sender, FabInspector.Core.MessageIssuedEventArgs e)
+        private void Main_MessageIssued(object? sender, Ric.Core.MessageIssuedEventArgs e)
         {
-            if (e.MessageType == FabInspector.Core.MessageTypeEnum.Dialog)
+            if (e.MessageType == Ric.Core.MessageTypeEnum.Dialog)
             {
                 // Must show dialog on the UI thread for proper modality.
                 // The event may fire from a thread pool thread after Task.Run offloading.
@@ -283,7 +284,13 @@ namespace FabInspector.WinForm
 
             try
             {
-                await Main.AttendedRun(fabricWorskpaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput, _pageRenderer!, _registries!);
+                var args = Main.CreateAttendedArgs(fabricWorskpaceId, fabricItem, rulesFilePath, rulesCatalogPath, outputPath, verbose, parallel, jsonOutput, htmlOutput);
+                var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
+                await Main.Run(args, tokenProvider, _pageRenderer!, _registries!);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Run failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {

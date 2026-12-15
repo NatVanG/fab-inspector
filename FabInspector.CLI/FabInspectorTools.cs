@@ -2,13 +2,15 @@ using System.ComponentModel;
 using System.Text.Json;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using FabInspector.Fabric;
+using Ric.Core.Output;
 using ModelContextProtocol.Server;
 
 [McpServerToolType]
 public class FabInspectorTools
 {
+    private static readonly HttpClient HttpClient = FabricHttpSecurity.CreateHttpClient();
     private readonly IReportPageWireframeRenderer _pageRenderer;
     private readonly IEnumerable<JsonLogicOperatorRegistry> _registries;
 
@@ -43,7 +45,9 @@ public class FabInspectorTools
             FormatsString = string.Empty
         };
 
-        var testRun = await FabInspector.ClientLibrary.Main.RunAndReturnResultsAsync(args, _pageRenderer, _registries);
+        var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
+        var engine = new InspectionEngine(HttpClient);
+        var testRun = await engine.RunAndReturnResultsWithProviderAsync(args, tokenProvider, _pageRenderer, _registries);
 
         return JsonSerializer.Serialize(testRun, new JsonSerializerOptions { WriteIndented = true });
     }
@@ -73,7 +77,9 @@ public class FabInspectorTools
             FormatsString = string.Empty
         };
 
-        var discoveredRules = await FabInspector.ClientLibrary.Main.DiscoverRulesAsync(args);
+        var tokenProvider = FabricTokenProviderFactory.CreateLazy(args.ToFabricAuthenticationOptions());
+        var engine = new InspectionEngine(HttpClient);
+        var discoveredRules = await engine.DiscoverRulesAsync(args, tokenProvider);
 
         return JsonSerializer.Serialize(discoveredRules, new JsonSerializerOptions { WriteIndented = true });
     }

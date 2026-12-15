@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core.Exceptions;
+using Ric.Core.Exceptions;
 
 namespace FabInspector.Tests
 {
@@ -15,6 +15,7 @@ namespace FabInspector.Tests
     {
         private const string RulesJson = """{"rules":[{"name":"Web rule","itemType":"none","test":[{"==":[1,1]},true]}]}""";
         private const string RulesUrl = "https://rules.example/rules.json";
+        private static readonly RulesUrlPolicy AllowedPolicy = new(["https://rules.example/"]);
 
         private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
         {
@@ -50,7 +51,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok());
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(
+            var ex = Assert.ThrowsAsync<InspectionException>(
                 async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(url, client: client); });
             Assert.That(handler.Requests, Is.Empty);
             Assert.That(ex!.Message, Does.Not.Contain("secret"));
@@ -67,8 +68,8 @@ namespace FabInspector.Tests
                 File.WriteAllText(catalogPath,
                     """{"ruleSets":[{"name":"Web","type":"url","path":"https://rules.example/rules.JSON"}]}""");
                 var rules = await RulesFileLoader.DeserialiseRulesFromPathAsync(
-                    "https://rules.example/rules.JSON", null, webClient: client);
-                var catalog = await new RulesCatalogReader(null, webClient: client).ReadResolvedRuleSetsAsync(catalogPath);
+                    "https://rules.example/rules.JSON", null, AllowedPolicy, webClient: client);
+                var catalog = await new RulesCatalogReader(null, AllowedPolicy, webClient: client).ReadResolvedRuleSetsAsync(catalogPath);
                 Assert.That(rules.Rules.Single().Name, Is.EqualTo("Web rule"));
                 Assert.That(catalog.Single().Rules.Rules.Single().Name, Is.EqualTo("Web rule"));
                 Assert.That(handler.Requests.Select(r => r.Method),
@@ -90,8 +91,8 @@ namespace FabInspector.Tests
             {
                 File.WriteAllText(catalogPath,
                     """{"ruleSets":[{"name":"Web","type":"url","path":"https://rules.example/rules.json?token=secret"}]}""");
-                var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
-                    await new RulesCatalogReader(null, webClient: client).ReadResolvedRuleSetsAsync(catalogPath));
+                var ex = Assert.ThrowsAsync<InspectionException>(async () =>
+                    await new RulesCatalogReader(null, AllowedPolicy, webClient: client).ReadResolvedRuleSetsAsync(catalogPath));
                 Assert.That(handler.Requests, Is.Empty);
                 Assert.That(ex!.Message, Does.Not.Contain("secret"));
             }
@@ -125,7 +126,7 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok());
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
+            var ex = Assert.ThrowsAsync<InspectionException>(async () =>
                 await RulesFileLoader.DeserialiseRulesFromPathAsync(
                     "https://onelake.dfs.fabric.microsoft.com/workspace/lakehouse/Files/rules.json", null, webClient: client));
             Assert.That(ex!.Message, Does.Contain("OneLake"));
@@ -142,8 +143,8 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => new HttpResponseMessage(status));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(
-                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+            var ex = Assert.ThrowsAsync<InspectionException>(
+                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
             Assert.That(ex!.Message, Does.Contain($"HTTP {(int)status}"));
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
         }
@@ -159,8 +160,8 @@ namespace FabInspector.Tests
                 return response;
             });
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(
-                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+            var ex = Assert.ThrowsAsync<InspectionException>(
+                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
             Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
         }
@@ -179,13 +180,13 @@ namespace FabInspector.Tests
             using var client = new HttpClient(handler);
             if (accepted)
             {
-                var rules = await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl, null, webClient: client);
+                var rules = await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl, null, AllowedPolicy, webClient: client);
                 Assert.That(rules.Rules.Single().Name, Is.EqualTo("Web rule"));
             }
             else
             {
-                var ex = Assert.ThrowsAsync<FabInspectorException>(
-                    async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+                var ex = Assert.ThrowsAsync<InspectionException>(
+                    async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
                 Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
             }
         }
@@ -200,8 +201,8 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Redirect(target));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(
-                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+            var ex = Assert.ThrowsAsync<InspectionException>(
+                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
             Assert.That(handler.Requests.Count, Is.EqualTo(1));
             Assert.That(ex!.Message, Does.Not.Contain("secret"));
         }
@@ -213,8 +214,8 @@ namespace FabInspector.Tests
             var count = 0;
             using var handler = new StubHandler(_ => Redirect(loop ? RulesUrl : $"https://rules.example/{++count}.json"));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(
-                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+            var ex = Assert.ThrowsAsync<InspectionException>(
+                async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
             Assert.That(ex!.Message, Does.Contain(loop ? "loop" : "redirect limit"));
             Assert.That(handler.Requests.Count, Is.EqualTo(loop ? 1 : 6));
         }
@@ -226,7 +227,7 @@ namespace FabInspector.Tests
                 request.RequestUri!.AbsolutePath == "/rules.json"
                     ? Redirect("/next.json") : Ok());
             using var client = new HttpClient(handler);
-            using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client);
+            using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client);
             Assert.That(handler.Requests.Last().Uri!.AbsolutePath, Is.EqualTo("/next.json"));
             Assert.That(handler.Requests.Count, Is.EqualTo(2));
             Assert.That(handler.Requests.All(r => r.Method == HttpMethod.Get), Is.True);
@@ -237,8 +238,8 @@ namespace FabInspector.Tests
         {
             using var handler = new StubHandler(_ => Ok("not JSON"));
             using var client = new HttpClient(handler);
-            var ex = Assert.ThrowsAsync<FabInspectorException>(async () =>
-                await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl + "#secret", null, webClient: client));
+            var ex = Assert.ThrowsAsync<InspectionException>(async () =>
+                await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl + "#secret", null, AllowedPolicy, webClient: client));
             Assert.That(ex!.Message, Does.Contain("Could not deserialise"));
             Assert.That(ex.Message, Does.Not.Contain("secret"));
         }
@@ -277,13 +278,13 @@ namespace FabInspector.Tests
             {
                 if (payloadBytes < 10_000_000)
                 {
-                    using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client);
+                    using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client);
                     Assert.That(stream.Length, Is.EqualTo(payloadBytes));
                 }
                 else
                 {
-                    var ex = Assert.ThrowsAsync<FabInspectorException>(
-                        async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client); });
+                    var ex = Assert.ThrowsAsync<InspectionException>(
+                        async () => { using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, AllowedPolicy, client: client); });
                     Assert.That(ex!.Message, Does.Contain("less than 10 MB"));
                 }
                 await server;
@@ -315,6 +316,196 @@ namespace FabInspector.Tests
                 await tls.WriteAsync(body, timeout.Token);
                 await tls.WriteAsync(Encoding.ASCII.GetBytes("\r\n0\r\n\r\n"), timeout.Token);
                 await tls.FlushAsync(timeout.Token);
+            }
+        }
+
+        [TestCase(null)]
+        [TestCase("<configuration />")]
+        [TestCase("<configuration><appSettings><add key=\"RulesUrlPolicy.Mode\" value=\"Allowlist\" /></appSettings></configuration>")]
+        public void DownloadAsync_MissingOrEmptyPolicyBlocksBeforeRequests(string? xml)
+        {
+            var policy = LoadPolicy(xml);
+            using var handler = new StubHandler(_ => Ok());
+            using var client = new HttpClient(handler);
+
+            var ex = Assert.ThrowsAsync<InspectionException>(async () =>
+            {
+                using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, policy, client: client);
+            });
+
+            Assert.That(ex!.Message, Does.Contain("not allowed").And.Contain("App.config"));
+            Assert.That(handler.Requests, Is.Empty);
+        }
+
+        [TestCase("<configuration")]
+        [TestCase("<configuration><appSettings><add key=\"RulesUrlPolicy.Mode\" value=\"Unrestricted\" /></appSettings></configuration>")]
+        [TestCase("<configuration><appSettings><add key=\"RulesUrlPolicy.AllowedPrefix.0\" value=\"https://rules.example/\" /></appSettings></configuration>")]
+        [TestCase("<configuration><appSettings><add key=\"RulesUrlPolicy.Mode\" value=\"Allowlist\" /><add key=\"RulesUrlPolicy.AllowedPrefix.-1\" value=\"https://rules.example/\" /></appSettings></configuration>")]
+        [TestCase("<configuration><appSettings><add key=\"RulesUrlPolicy.Mode\" value=\"Allowlist\" /><add key=\"RulesUrlPolicy.AllowedPrefixes.0\" value=\"https://rules.example/\" /></appSettings></configuration>")]
+        public void Policy_RejectsMalformedConfiguration(string xml)
+        {
+            Assert.Throws<InspectionException>(() => LoadPolicy(xml));
+        }
+
+        [Test]
+        public void Policy_ReportsUnreadableConfiguration()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                using var locked = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                var ex = Assert.Throws<InspectionException>(() => RulesUrlPolicy.Load(path));
+                Assert.That(ex!.Message, Does.Contain("Could not load rules URL policy"));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [TestCase("")]
+        [TestCase("http://rules.example/")]
+        [TestCase("https://rules.example/approved")]
+        [TestCase("https://user:secret@rules.example/")]
+        [TestCase("https://rules.example/?token=secret")]
+        [TestCase("https://rules.example/#secret")]
+        [TestCase("https://rules.example/approved%2fother/")]
+        [TestCase("https://rules.example/approved%5cother/")]
+        [TestCase("https://rules.example/approved/%252e%252e/")]
+        public void Policy_RejectsInvalidDirectoryScopes(string prefix)
+        {
+            var ex = Assert.Throws<InspectionException>(() => LoadPolicy($"""
+                <configuration><appSettings>
+                  <add key="RulesUrlPolicy.Mode" value="Allowlist" />
+                  <add key="RulesUrlPolicy.AllowedPrefix.0" value="{prefix}" />
+                </appSettings></configuration>
+                """));
+            Assert.That(ex!.Message, Does.Not.Contain("secret"));
+        }
+
+        [TestCase("https://RAW.githubusercontent.com:443/NatVanG/fab-inspector-rules-library/main/rulesets/fabric-best-practice/activities-missing-retry-policy.json")]
+        [TestCase("https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/another/nested/rules.json")]
+        [TestCase("https://second.example:8443/approved/rules.json")]
+        public async Task Policy_LoadsMultipleDirectoryScopesAndAllowsDescendants(string url)
+        {
+            var policy = LoadPolicy("""
+                <configuration><appSettings>
+                  <add key="RulesUrlPolicy.Mode" value="Allowlist" />
+                  <add key="RulesUrlPolicy.AllowedPrefix.0" value="https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/" />
+                  <add key="RulesUrlPolicy.AllowedPrefix.2" value="https://second.example:8443/approved/" />
+                </appSettings></configuration>
+                """);
+            using var handler = new StubHandler(_ => Ok());
+            using var client = new HttpClient(handler);
+            using var stream = await PublicRulesFileDownloader.DownloadAsync(url, policy, client: client);
+            Assert.That(handler.Requests, Has.Count.EqualTo(1));
+        }
+
+        [TestCase("https://rules.example.evil/Org/Repo/main/rulesets/rules.json")]
+        [TestCase("https://rules.example:8443/Org/Repo/main/rulesets/rules.json")]
+        [TestCase("https://rules.example/Other/Repo/main/rulesets/rules.json")]
+        [TestCase("https://rules.example/Org/Other/main/rulesets/rules.json")]
+        [TestCase("https://rules.example/Org/Repo/dev/rulesets/rules.json")]
+        [TestCase("https://rules.example/org/Repo/main/rulesets/rules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets-other/rules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets/../rules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets/%2e%2e/rules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets/nested%2f..%2f..%2frules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets/nested%5c..%5c..%5crules.json")]
+        [TestCase("https://rules.example/Org/Repo/main/rulesets/%252e%252e/rules.json")]
+        [TestCase(@"https://rules.example/Org/Repo/main/rulesets/nested\..\rules.json")]
+        public void DownloadAsync_RejectsOutOfScopeAndAmbiguousPathsBeforeRequests(string url)
+        {
+            var policy = new RulesUrlPolicy(["https://rules.example/Org/Repo/main/rulesets/"]);
+            using var handler = new StubHandler(_ => Ok());
+            using var client = new HttpClient(handler);
+            Assert.ThrowsAsync<InspectionException>(async () =>
+            {
+                using var stream = await PublicRulesFileDownloader.DownloadAsync(url, policy, client: client);
+            });
+            Assert.That(handler.Requests, Is.Empty);
+        }
+
+        [TestCase("/approved-other/next.json")]
+        [TestCase("../next.json")]
+        [TestCase("https://other.example/approved/next.json")]
+        public void DownloadAsync_BlocksRedirectOutsideApprovedScopes(string target)
+        {
+            var policy = new RulesUrlPolicy(["https://rules.example/approved/"]);
+            using var handler = new StubHandler(_ => Redirect(target));
+            using var client = new HttpClient(handler);
+            var ex = Assert.ThrowsAsync<InspectionException>(async () =>
+            {
+                using var stream = await PublicRulesFileDownloader.DownloadAsync(
+                    "https://rules.example/approved/first.json", policy, client: client);
+            });
+            Assert.That(ex!.Message, Does.Contain("not allowed"));
+            Assert.That(handler.Requests, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task DownloadAsync_AllowsRelativeRedirectWithinApprovedScope()
+        {
+            var policy = new RulesUrlPolicy(["https://rules.example/approved/"]);
+            using var handler = new StubHandler(request =>
+                request.RequestUri!.AbsolutePath.EndsWith("/first.json", StringComparison.Ordinal)
+                    ? Redirect("nested/next.json") : Ok());
+            using var client = new HttpClient(handler);
+            using var stream = await PublicRulesFileDownloader.DownloadAsync(
+                "https://rules.example/approved/first.json", policy, client: client);
+            Assert.That(handler.Requests, Has.Count.EqualTo(2));
+            Assert.That(handler.Requests.Last().Uri!.AbsolutePath, Is.EqualTo("/approved/nested/next.json"));
+        }
+
+        [Test]
+        public async Task DownloadAsync_DefaultPolicyAllowsBundledRulesLibraryScope()
+        {
+            using var handler = new StubHandler(_ => Ok());
+            using var client = new HttpClient(handler);
+            using var stream = await PublicRulesFileDownloader.DownloadAsync(
+                "https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/fabric-best-practice/activities-missing-retry-policy.json",
+                client: client);
+            Assert.That(handler.Requests, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Loaders_DefaultPolicyBlocksDirectAndCatalogUrls()
+        {
+            var catalogPath = Path.Combine(Path.GetTempPath(), $"fab-catalog-{Guid.NewGuid():N}.json");
+            using var handler = new StubHandler(_ => Ok());
+            using var client = new HttpClient(handler);
+            try
+            {
+                File.WriteAllText(catalogPath,
+                    """{"ruleSets":[{"name":"Web","type":"url","path":"https://rules.example/rules.json"}]}""");
+                Assert.ThrowsAsync<InspectionException>(async () =>
+                {
+                    using var stream = await PublicRulesFileDownloader.DownloadAsync(RulesUrl, client: client);
+                });
+                Assert.ThrowsAsync<InspectionException>(async () =>
+                    await RulesFileLoader.DeserialiseRulesFromPathAsync(RulesUrl, null, webClient: client));
+                Assert.ThrowsAsync<InspectionException>(async () =>
+                    await new RulesCatalogReader(null, webClient: client).ReadResolvedRuleSetsAsync(catalogPath));
+                Assert.That(handler.Requests, Is.Empty);
+            }
+            finally
+            {
+                File.Delete(catalogPath);
+            }
+        }
+
+        private static RulesUrlPolicy LoadPolicy(string? xml)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"fab-policy-{Guid.NewGuid():N}.config");
+            try
+            {
+                if (xml != null)
+                    File.WriteAllText(path, xml);
+                return RulesUrlPolicy.Load(path);
+            }
+            finally
+            {
+                File.Delete(path);
             }
         }
 

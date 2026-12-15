@@ -1,7 +1,7 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -43,7 +43,7 @@ public class PartInfoRule : Json.Logic.Rule
         var contextPartQuery = context.PartQuery
             ?? throw new InvalidOperationException("PartQuery is not set on the ambient InspectionContext for operator 'partinfo'.");
         var contextPart = context.Part;
-		result = PartUtils.PartInfoToJsonNode(contextPartQuery.Invoke(stringInput ?? string.Empty, contextPart!));
+		result = PartUtils.PartInfoToJsonNode(contextPartQuery.Invoke(stringInput ?? string.Empty, contextPart!).ToValue());
 
         return result;
     }

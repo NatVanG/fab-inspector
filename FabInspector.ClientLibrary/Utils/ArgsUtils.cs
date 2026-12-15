@@ -38,6 +38,7 @@ REQUIRED PARAMETERS:
   -rulescatalog <path>            Path to rules catalog file (JSON) or OneLake URL to catalog file
                                   Exactly one of -rules or -rulescatalog must be specified
                                   Catalog rulesets of type 'url' use the same HTTPS rules download policy
+                                  Public URLs require approved directory prefixes in App.config beside the application
                                   HTTPS rules: no query strings or origin credentials; payload less than 10 MB
                                   System/configured web proxies are supported; only use trusted rules sources
   
@@ -67,6 +68,7 @@ AUTHENTICATION PARAMETERS (use -authmethod):
   
   INTERACTIVE:
     -clientid <id>                Azure AD application ID (optional)
+    -tenantid <id>                Azure tenant ID (optional)
   
   AZURECLI (developer flow - requires prior 'az login'):
     -tenantid <id>                Azure tenant ID (optional, pins to a specific tenant)
@@ -84,11 +86,13 @@ AUTHENTICATION PARAMETERS (use -authmethod):
     -clientid <id>                Azure AD application ID
     -certificatepath <path>       Path to certificate file (.pem, .p12)
     -certificatepassword <pwd>    Certificate password (optional)
+    Or set FABRIC_CERTIFICATE_PASSWORD instead of passing the password as an argument.
   
   FEDERATEDTOKEN:
     -tenantid <id>                Azure tenant ID or name
     -clientid <id>                Azure AD application ID
     -federatedtoken <token>       Federated token for authentication
+    Or set FABRIC_FEDERATED_TOKEN; a fixed token cannot be renewed after expiry.
   
   MANAGEDIDENTITY:
     -clientid <id>                Client ID (optional, for user-assigned identity)
@@ -105,12 +109,12 @@ EXAMPLES:
   
   # Analyze Fabric workspace with client secret authentication, output to OneLake in JSON format
   fab-inspector -fabricworkspace a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6 -rules rules.json ^
-    -authmethod clientsecret -tenantid tenant-id -clientid app-id -clientsecret app-secret ^
+    -authmethod clientsecret -tenantid tenant-id -clientid app-id ^
     -output https://myorg.dfs.core.windows.net/results/ -formats JSON
 
   # Analyze Fabric workspace with client secret authentication, output to Azure DevOps logging commands (as part of a CI/CD pipeline)
   fab-inspector -fabricworkspace a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6 -rules rules.json ^
-    -authmethod clientsecret -tenantid tenant-id -clientid app-id -clientsecret app-secret ^
+    -authmethod clientsecret -tenantid tenant-id -clientid app-id ^
     -formats ADO
   
   # Analyze specific Fabric item in workspace
@@ -183,8 +187,8 @@ For more information, visit: https://github.com/NatVanG/fab-inspector
             var clientId = dic.ContainsKey(CLIENTID) ? dic[CLIENTID] : Environment.GetEnvironmentVariable("FABRIC_CLIENT_ID");
             var clientSecret = dic.ContainsKey(CLIENTSECRET) ? dic[CLIENTSECRET] : Environment.GetEnvironmentVariable("FABRIC_CLIENT_SECRET");
             var certificatePath = dic.ContainsKey(CERTIFICATEPATH) ? dic[CERTIFICATEPATH] : null;
-            var certificatePassword = dic.ContainsKey(CERTIFICATEPASSWORD) ? dic[CERTIFICATEPASSWORD] : null;
-            var federatedToken = dic.ContainsKey(FEDERATEDTOKEN) ? dic[FEDERATEDTOKEN] : null;
+            var certificatePassword = dic.ContainsKey(CERTIFICATEPASSWORD) ? dic[CERTIFICATEPASSWORD] : Environment.GetEnvironmentVariable("FABRIC_CERTIFICATE_PASSWORD");
+            var federatedToken = dic.ContainsKey(FEDERATEDTOKEN) ? dic[FEDERATEDTOKEN] : Environment.GetEnvironmentVariable("FABRIC_FEDERATED_TOKEN");
 
             // Validate auth method
             string[] validAuthMethods = { "local", "interactive", "azurecli", "clientsecret", "certificate", "federatedtoken", "managedidentity" };
@@ -234,7 +238,7 @@ For more information, visit: https://github.com/NatVanG/fab-inspector
                 }
                 if (string.IsNullOrWhiteSpace(federatedToken))
                 {
-                    throw new ArgumentException("Federated token is required for federated token authentication. Provide via -federatedtoken.");
+                    throw new ArgumentException("Federated token is required for federated token authentication. Provide via -federatedtoken or FABRIC_FEDERATED_TOKEN.");
                 }
             }
 

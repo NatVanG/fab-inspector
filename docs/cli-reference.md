@@ -22,6 +22,7 @@ Required unless `-rulescatalog` is supplied. Path to the rules file: a local JSO
 Alternative to `-rules`. Local path or authenticated OneLake DFS URL to a rules catalog JSON file that references multiple rulesets. Catalog files themselves cannot be downloaded from generic HTTPS URLs. Mutually exclusive with `-rules`. See [23-RulesCatalog.json](../ExampleRules/23-RulesCatalog.json).
 
 **HTTPS rules downloads** (both `-rules` URLs and catalog rulesets of type `url`):
+- Public downloads require approved HTTPS directory scopes. The bundled rules-library scope is approved by default; approve additional scopes in the application's external `App.config`. See [Public rules URL policy](#public-rules-url-policy), including Docker examples.
 - Use a direct HTTPS URL whose decoded path ends in `.json` (case-insensitive), not a web page containing a file.
 - URL user information and query strings are rejected, including signed/token URLs. Origin authentication, cookies, and Fabric credentials are not used. Authentication configured for OneLake remains separate.
 - Normal system/environment-configured web proxies and standard TLS certificate validation are supported. Proxy authentication is separate from origin authentication.
@@ -51,14 +52,14 @@ Optional, defaults to `local`.
 | `azurecli` | Developer authentication using Azure CLI credentials from a prior `az login`. Optionally pair with `-tenantid` to pin to a specific tenant. |
 | `clientsecret` | Service principal authentication using client secret. See [Handling client secrets safely](#handling-client-secrets-safely). |
 | `certificate` | Service principal authentication using a certificate. |
-| `federatedtoken` | Service principal authentication using federated token. |
+| `federatedtoken` | Service principal authentication using a fixed federated assertion. It cannot be renewed after expiry. |
 | `managedidentity` | Managed identity authentication. |
 
 ```-clientid clientid```  
 Optional. Azure AD application (client) ID. Required for `clientsecret`, `certificate`, and `federatedtoken`. Optional for `interactive` and `managedidentity`. Can also be provided via the `FABRIC_CLIENT_ID` environment variable.
 
 ```-tenantid tenantid```  
-Optional. Azure AD tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
+Optional. Azure AD tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `interactive` and `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
 
 ```-clientsecret secret```  
 Optional. Required for `clientsecret`. Can also be provided via `FABRIC_CLIENT_SECRET`. See [Handling client secrets safely](#handling-client-secrets-safely).
@@ -67,10 +68,12 @@ Optional. Required for `clientsecret`. Can also be provided via `FABRIC_CLIENT_S
 Optional. Required for `certificate`. Path to certificate file (`.pem`, `.p12`, etc.).
 
 ```-certificatepassword password```  
-Optional. Certificate password (used with `certificate` when needed).
+Optional. Certificate password (used with `certificate` when needed). Can also be provided via `FABRIC_CERTIFICATE_PASSWORD`.
 
 ```-federatedtoken token```  
-Optional. Required for `federatedtoken`.
+Optional. Required for `federatedtoken`. Can also be provided via `FABRIC_FEDERATED_TOKEN`. This is the actual federated JWT, not the GitHub OIDC request token.
+
+Token acquisition is lazy: prompts and token-acquisition errors occur when the first remote operation needs a token. Invalid configuration or credential construction can still fail earlier.
 
 ```-output directorypath|onelakeurl```  
 Optional. Output local directory path or OneLake folder URL. If omitted, a temporary local directory is created. OneLake output requires non-local authentication.
@@ -117,6 +120,75 @@ Not currently supported.
 Displays all CLI options and short descriptions.
 
 ---
+
+## Public rules URL policy
+
+The CLI, MCP server (`serve`), and Avalonia UI use the same directory-scope allowlist on Windows, Linux, and macOS. Local rules files and authenticated OneLake rules/catalogs are unaffected. This is a policy for anonymous rules downloads, not a firewall for other operators or a sandbox for rule execution.
+
+Edit the external **`App.config` beside the application executable or entry DLL**. Use that exact filename and capitalization, including on case-sensitive file systems. CLI, Avalonia, and WinForm build and publish outputs include the shared configuration template below, approving the bundled rules-library scope. For `dotnet run`, edit the copy in the application's build output directory, or edit the source template before building. The loader uses the application directory (`AppContext.BaseDirectory`), not the current working directory, the catalog directory, or automatically named `.dll.config` files.
+
+For example:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <appSettings>
+    <add key="RulesUrlPolicy.Mode" value="Allowlist" />
+    <add key="RulesUrlPolicy.AllowedPrefix.0"
+         value="https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/" />
+  </appSettings>
+</configuration>
+```
+
+This approves every rules JSON file beneath that repository's `main/rulesets/` directory, including:
+
+```text
+https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/fabric-best-practice/activities-missing-retry-policy.json
+```
+
+Add more entries using `RulesUrlPolicy.AllowedPrefix.1`, `.2`, and so on. Indices must be non-negative integers; gaps are allowed. The only supported mode is `Allowlist`; there is no unrestricted mode or wildcard syntax.
+
+Matching compares the parsed HTTPS hostname (case-insensitive), effective port, and normalized path (case-sensitive). Each approved prefix must end in `/`, establishing a directory boundary: approving `rulesets/` does not approve `rulesets-other/`, another repository, another branch, or a different port. Encoded path separators, double-encoded paths, and raw backslashes are rejected to avoid ambiguous interpretation. Prefixes cannot contain credentials, query strings, or fragments. The existing HTTPS `.json`, credential, size, timeout, and proxy restrictions still apply.
+
+Every redirect destination must independently match an approved scope before it is requested. If an approved publisher redirects to another directory or host, approve that destination explicitly as well.
+
+A missing configuration, missing policy, or empty allowlist blocks all public rules downloads. Invalid policy settings, malformed XML, and unreadable configuration fail explicitly when a public download is attempted. The policy is read once on the first public download in each process; restart Avalonia or the MCP server after editing it. Each CLI invocation starts a new process.
+
+Keep the configuration under administrator/deployment-owner control. Catalogs and MCP tool arguments cannot grant approval or override it. The CLI and Avalonia installations have separate physical configuration files, even though the schema and enforcement are shared.
+
+### Docker
+
+The image includes the configuration above at **`/app/App.config`**, so the bundled rules-library scope works without a configuration mount. To change approved scopes without rebuilding the image, create a host-side `App.config` and bind-mount that file read-only over `/app/App.config`. A mounted configuration replaces, rather than extends, the bundled configuration; retain the rules-library entry if it should remain approved. Ensure the file is readable by the image's non-root user. Host and container paths differ; mounting a configuration under the working/data directory alone does not configure the application.
+
+Assuming the current host directory contains `App.config` and a `FabricProject` folder, run from PowerShell:
+
+```powershell
+docker run --rm `
+  --mount "type=bind,source=$($PWD.Path),target=/work,readonly" `
+  --mount "type=bind,source=$($PWD.Path)\App.config,target=/app/App.config,readonly" `
+  ghcr.io/natvang/fab-inspector:latest `
+  -fabricitem /work/FabricProject `
+  -rules "https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/fabric-best-practice/activities-missing-retry-policy.json" `
+  -authmethod local -formats Console
+```
+
+Or from a Linux/macOS shell:
+
+```bash
+docker run --rm \
+  --mount "type=bind,source=$PWD,target=/work,readonly" \
+  --mount "type=bind,source=$PWD/App.config,target=/app/App.config,readonly" \
+  ghcr.io/natvang/fab-inspector:latest \
+  -fabricitem /work/FabricProject \
+  -rules "https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/fabric-best-practice/activities-missing-retry-policy.json" \
+  -authmethod local -formats Console
+```
+
+Replace `latest` with a published version tag for reproducible deployments. Use an image version containing this feature; for a local build, run `docker build -f FabInspector.CLI/Dockerfile -t fab-inspector:local .` from the repository root and substitute `fab-inspector:local` in the examples.
+
+For catalog input, replace `-rules <url>` with `-rulescatalog /work/rules-catalog.json`; every enabled public URL reference is checked against the same policy. To retain JSON/HTML reports, mount a separate writable output directory and pass `-output <container-output-directory> -formats JSON,HTML`. For MCP, retain the configuration mount, add Docker's `-i` flag, and replace the inspection arguments with `serve`.
+
+An approved URL scope does not pin content: approving `main/rulesets/` trusts future updates there. Use a commit-specific prefix or reviewed local rules when repeatability is required.
 
 ## Rules trust and reproducibility
 
@@ -205,17 +277,31 @@ fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricite
 
 **Item-scoped — CI/CD pipeline with client secret:**
 ```bash
-fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricitem "87654321-4321-4321-4321-cba987654321" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "your-client-id" -tenantid "your-tenant-id" -clientsecret "your-secret" -formats ADO
+fab-inspector -fabricworkspace "12345678-1234-1234-1234-123456789abc" -fabricitem "87654321-4321-4321-4321-cba987654321" -rules ".\Files\Base-rules.json" -authmethod clientsecret -clientid "your-client-id" -tenantid "your-tenant-id" -formats ADO
 ```
 
-**GitHub Actions — federated token (OIDC) against workspace:**
-```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod federatedtoken -clientid "<client-id>" -tenantid "<tenant-id>" -federatedtoken "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" -formats "GitHub"
+Provide `FABRIC_CLIENT_SECRET` through the pipeline's protected secret mechanism.
+
+**GitHub Actions — Azure Login with OIDC:**
+```yaml
+permissions:
+  contents: read
+  id-token: write
+steps:
+  - uses: actions/checkout@v4
+  - uses: azure/login@v2
+    with:
+      client-id: ${{ secrets.AZURE_CLIENT_ID }}
+      tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+      subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  - run: fab-inspector -fabricworkspace "<workspace-guid>" -rules "./Rules/ci-rules.json" -authmethod azurecli -formats GitHub
 ```
+
+Configure an Entra federated identity credential with restricted repository/branch or environment claims, grant the identity the required Fabric access, and install Fab Inspector in the job. See [Azure Login with OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect). `ACTIONS_ID_TOKEN_REQUEST_TOKEN` authorizes an OIDC request; it is not the JWT. A long-running Azure CLI session may require a new login when its federated assertion expires.
 
 **OneLake-hosted rules and results — client secret:**
 ```bash
-fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -clientsecret "<secret>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
+fab-inspector -fabricworkspace "<workspace-guid>" -rules "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/rules/rules.json" -authmethod clientsecret -clientid "<client-id>" -tenantid "<tenant-id>" -output "https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>/Files/results" -formats "JSON"
 ```
 
 **Show all options:**
@@ -420,7 +506,7 @@ Use `discover_rules` as the pre-flight planning step and `inspect` as the determ
 
 Treat client secrets as credentials, not configuration. Do not commit them to source control, paste real values into checked-in scripts, or expose them in build logs, screenshots, or shared chat threads.
 
-Prefer CI/CD secret stores, environment variables, or platform-managed credential mechanisms over hard-coded command lines. If a secret may have been exposed, rotate it immediately and update any dependent pipeline or app configuration.
+Prefer managed identity or federation where supported. Otherwise inject secrets from a protected store. Command-line values may be visible in process listings and logs; environment variables can also be exposed to processes and are not a secret vault. If a secret may have been exposed, rotate it immediately and update any dependent pipeline or app configuration. Explicit flags take precedence over environment variables.
 
 The following environment variables are read automatically when the corresponding flags are not provided:
 
@@ -429,6 +515,10 @@ The following environment variables are read automatically when the correspondin
 | `FABRIC_CLIENT_ID` | `-clientid` |
 | `FABRIC_TENANT_ID` | `-tenantid` |
 | `FABRIC_CLIENT_SECRET` | `-clientsecret` |
+| `FABRIC_CERTIFICATE_PASSWORD` | `-certificatepassword` |
+| `FABRIC_FEDERATED_TOKEN` | `-federatedtoken` |
+
+Fabric permissions are operation-specific: delegated users need the API's documented scopes and workspace/item permissions. Service principals and managed identities also require the applicable tenant setting and resource access, and are not supported by every API or item. Check [Fabric identity support](https://learn.microsoft.com/en-us/rest/api/fabric/articles/identity-support) and each API's reference. The `.default` scope does not itself grant workspace, item, SQL, or OneLake access.
 
 ---
 

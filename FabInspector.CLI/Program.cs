@@ -2,7 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using FabInspector.ClientLibrary;
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
+using Ric.Core;
+using FabInspector.Fabric;
 using FabInspector.Operators;
 using ModelContextProtocol.Server;
 using Ric.Operators;
@@ -45,10 +46,12 @@ internal partial class Program
             Welcome();
             FabInspector.ClientLibrary.Main.WinMessageIssued += Main_MessageIssued;
             FabInspector.ClientLibrary.Main.CleanUpRootTempFolder();
-            await FabInspector.ClientLibrary.Main.Run(_parsedArgs, pageRenderer, operatorRegistries);
+            var tokenProvider = FabricTokenProviderFactory.CreateLazy(_parsedArgs.ToFabricAuthenticationOptions());
+            await FabInspector.ClientLibrary.Main.Run(_parsedArgs, tokenProvider, pageRenderer, operatorRegistries);
         }
         catch (Exception e)
         {
+            FabInspector.ClientLibrary.Main.IncrementErrorCount();
             Console.WriteLine(e.Message);
         }
         finally
@@ -145,7 +148,7 @@ internal partial class Program
         await builder.Build().RunAsync();
     }
 
-    private static void Main_MessageIssued(object? sender, FabInspector.Core.MessageIssuedEventArgs e)
+    private static void Main_MessageIssued(object? sender, Ric.Core.MessageIssuedEventArgs e)
     {
         if (e.MessageType == MessageTypeEnum.Dialog)
         {

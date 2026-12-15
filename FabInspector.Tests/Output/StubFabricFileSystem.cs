@@ -1,4 +1,4 @@
-using FabInspector.Core;
+using Ric.Core;
 
 namespace FabInspector.Tests.Output
 {

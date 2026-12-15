@@ -1,6 +1,8 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using Ric.Operators;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,6 +18,7 @@ namespace FabInspector.Tests
     public class RicOperatorTests
     {
         private static readonly JsonSerializerOptions _serializerOptions;
+        private static readonly HttpClient _httpClient = new();
 
         static RicOperatorTests()
         {
@@ -784,9 +787,29 @@ namespace FabInspector.Tests
 
         #region FileTextSearchCount
 
+        private static IDisposable UseLocalFileSystem()
+        {
+            var fileSystem = new FabricLocalFileSystem();
+            return InspectionContextHolder.PushScope(new FabricInspectionContext
+            {
+                HttpClient = _httpClient,
+                FabricWorkspaceId = string.Empty,
+                TokenProvider = new UnusedTokenProvider(),
+                Part = new Part("root", string.Empty, null, PartFileSystemTypeEnum.Folder, fileSystem)
+            });
+        }
+
+        private sealed class UnusedTokenProvider : ITokenProvider
+        {
+            public Azure.Core.TokenCredential Credential => throw new InvalidOperationException("No credential configured.");
+            public Task<string> GetTokenAsync(string[] scopes, CancellationToken cancellationToken = default)
+                => throw new InvalidOperationException("No credential configured.");
+        }
+
         [Test]
         public void FileTextSearchCount_CountsPatternOccurrences()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {
@@ -808,6 +831,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_NoMatch_ReturnsZero()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {
@@ -829,6 +853,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_RegexPattern_CountsMatches()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {
@@ -850,6 +875,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_SingleMatch_ReturnsOne()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {
@@ -871,6 +897,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_FileNotFound_Throws()
         {
+            using var scope = UseLocalFileSystem();
             var rule = JsonSerializer.Deserialize<Rule>(
                 @"{""filetextsearchcount"": [""/nonexistent/path/file.txt"", ""pattern""]}",
                 _serializerOptions);
@@ -881,6 +908,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_EmptyPatternString_Throws()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {
@@ -901,6 +929,7 @@ namespace FabInspector.Tests
         [Test]
         public void FileTextSearchCount_WithVar_UsesDataValue()
         {
+            using var scope = UseLocalFileSystem();
             var tempFile = Path.GetTempFileName();
             try
             {

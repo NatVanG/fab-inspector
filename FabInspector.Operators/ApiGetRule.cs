@@ -1,8 +1,9 @@
 using Json.Logic;
 using Json.More;
-using FabInspector.Core;
-using FabInspector.Core.Inspection;
-using FabInspector.Core.Part;
+using FabInspector.Fabric;
+using Ric.Core;
+using Ric.Core.Inspection;
+using Ric.Core.Part;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -13,14 +14,12 @@ namespace FabInspector.Operators;
 
 /// <summary>
 /// Handles the `apiget` operation.
-/// Requires <see cref="FabInspector.Core.Inspection.InspectionContext.HttpClient"/>
+/// Requires <see cref="FabricInspectionContext.HttpClient"/>
 /// </summary>
 [Operator("apiget")]
 [JsonConverter(typeof(ApiGetJsonConverter))]
 public class ApiGetRule : Json.Logic.Rule
 {
-    private const string PowerBIApiBaseUrl = "https://api.powerbi.com/v1.0/myorg";
-    private const string FabricApiBaseUrl = "https://api.fabric.microsoft.com/v1";
     private const int MaxPaginationPages = 1000;
     private const string ContinuationTokenQueryParameter = "continuationToken";
 
@@ -54,12 +53,12 @@ public class ApiGetRule : Json.Logic.Rule
         if (string.IsNullOrWhiteSpace(urlTemplate))
             throw new JsonLogicException("The apiget rule requires a non-empty URL template");
 
-        var ctx = InspectionContextHolder.Require("apiget");
+        var ctx = FabricInspectionContext.Require("apiget");
         var httpClient = ctx.HttpClient;
         var tokenProvider = ctx.TokenProvider;
 
-        var hostService = ResolveHostService(urlTemplate);
         var resolvedUrl = ResolveUrl(urlTemplate, parameters, ctx.FabricWorkspaceId, ctx.FabricItem);
+        var hostService = ResolveHostService(resolvedUrl);
 
         var progressTarget = GetProgressTarget(resolvedUrl);
         InspectionContextHolder.ReportOperatorProgress("apiget", $"Starting GET request to {hostService} endpoint '{progressTarget}'.");
@@ -77,19 +76,22 @@ public class ApiGetRule : Json.Logic.Rule
         return pageAccumulator.BuildResult();
     }
 
-    private static string ResolveHostService(string urlTemplate)
+    private static string ResolveHostService(string url)
     {
-        if (urlTemplate.StartsWith(PowerBIApiBaseUrl, StringComparison.InvariantCultureIgnoreCase))
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && uri.IdnHost.Equals("api.powerbi.com", StringComparison.OrdinalIgnoreCase))
         {
+            FabricHttpSecurity.ValidatePowerBiApiUri(url);
             return "PBI";
         }
 
-        if (urlTemplate.StartsWith(FabricApiBaseUrl, StringComparison.InvariantCultureIgnoreCase))
+        if (uri != null && uri.IdnHost.Equals("api.fabric.microsoft.com", StringComparison.OrdinalIgnoreCase))
         {
+            FabricHttpSecurity.ValidateFabricApiUri(url);
             return "Fabric";
         }
 
-        throw new JsonLogicException($"Unsupported API host in URL template: {urlTemplate}. Only Power BI and Fabric API endpoints are supported.");
+        throw new JsonLogicException("Unsupported API destination. Only Power BI and Fabric API endpoints are supported.");
     }
 
     private static string ResolveUrl(string urlTemplate, JsonNode?[]? parameters, string? workspaceId, string? itemId)
@@ -148,6 +150,10 @@ public class ApiGetRule : Json.Logic.Rule
 
         while (!string.IsNullOrWhiteSpace(nextUrl))
         {
+            var validatedUri = hostService == "PBI"
+                ? FabricHttpSecurity.ValidatePowerBiApiUri(nextUrl)
+                : FabricHttpSecurity.ValidateFabricApiUri(nextUrl);
+            nextUrl = validatedUri.AbsoluteUri;
             pageNumber++;
             if (pageNumber > MaxPaginationPages)
             {
@@ -156,7 +162,7 @@ public class ApiGetRule : Json.Logic.Rule
 
             if (!visitedUrls.Add(nextUrl))
             {
-                throw new JsonLogicException($"The apiget rule detected a pagination loop at URL '{nextUrl}'.");
+                throw new JsonLogicException("The apiget rule detected a pagination loop.");
             }
 
             if (pageNumber > 1)
@@ -170,7 +176,7 @@ public class ApiGetRule : Json.Logic.Rule
                 tokenProvider,
                 hostService.Equals("PBI", StringComparison.InvariantCultureIgnoreCase)
                     ? AuthenticationHelper.PowerBIScopes
-                    : AuthenticationHelper.FabricScopes).ConfigureAwait(false).GetAwaiter().GetResult();
+                    : AuthenticationHelper.FabricItemsApiScopes).ConfigureAwait(false).GetAwaiter().GetResult();
 
             var response = httpClient.SendAsync(request).ConfigureAwait(false).GetAwaiter().GetResult();
 
@@ -185,7 +191,13 @@ public class ApiGetRule : Json.Logic.Rule
             var pageNode = JsonNode.Parse(resultJson);
             pageAccumulator.AddPage(pageNode);
 
-            nextUrl = ResolveContinuationUrl(response, pageNode, nextUrl);
+            var continuation = ResolveContinuationUrl(response, pageNode, nextUrl);
+            if (continuation == null)
+                nextUrl = null;
+            else if (Uri.TryCreate(validatedUri, continuation, out var continuationUri))
+                nextUrl = continuationUri.AbsoluteUri;
+            else
+                throw new JsonLogicException("The API returned an invalid continuation URI.");
         }
 
         return pageAccumulator;

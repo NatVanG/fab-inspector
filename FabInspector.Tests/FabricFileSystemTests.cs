@@ -1,4 +1,4 @@
-using FabInspector.Core;
+using Ric.Core;
 using FabInspector.ClientLibrary.Utils;
 using System.Net;
 using System.Text;
@@ -35,6 +35,7 @@ namespace FabInspector.Tests
             private readonly Dictionary<string, (HttpStatusCode statusCode, string content, Dictionary<string, string>? headers)> _responses = new();
             private readonly Dictionary<string, Queue<(HttpStatusCode statusCode, string content, Dictionary<string, string>? headers)>> _sequentialResponses = new();
             private readonly Dictionary<string, int> _callCounts = new();
+            public List<string> RequestedUrls { get; } = [];
 
             public void AddResponse(string urlPattern, HttpStatusCode statusCode, string content, Dictionary<string, string>? headers = null)
             {
@@ -57,6 +58,7 @@ namespace FabInspector.Tests
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 var url = request.RequestUri?.ToString() ?? string.Empty;
+                RequestedUrls.Add(url);
                 var method = request.Method.Method;
                 
                 // Track call count
@@ -858,6 +860,23 @@ namespace FabInspector.Tests
         #region Long-Running Operation Tests
 
         [Test]
+        public void FabricFileSystem_LRO_RejectsUntrustedLocation()
+        {
+            var handler = new MockHttpMessageHandler();
+            handler.AddResponse("https://api.fabric.microsoft.com/v1/workspaces/test-workspace-id/items",
+                HttpStatusCode.OK,
+                "{\"value\":[{\"id\":\"item1\",\"displayName\":\"Report1\",\"type\":\"Report\",\"workspaceId\":\"test-workspace-id\"}]}");
+            handler.AddResponse("https://api.fabric.microsoft.com/v1/workspaces/test-workspace-id/items/item1/getDefinition",
+                HttpStatusCode.Accepted, "",
+                new Dictionary<string, string> { ["Location"] = "https://evil.example/operation" });
+            using var client = new HttpClient(handler);
+            var fs = new FabricRemoteFileSystem("test-workspace-id", new MockTokenCredential(), client,
+                maxLroAttempts: 1, initialRetryDelayMs: 1);
+            Assert.Throws<InvalidOperationException>(() => fs.FileExists("Report1.Report/definition.pbir"));
+            Assert.That(handler.RequestedUrls, Has.None.StartsWith("https://evil.example"));
+        }
+
+        [Test]
         public void FabricFileSystem_LRO_SynchronousCompletion_ReturnsImmediately()
         {
             // Arrange
@@ -928,7 +947,7 @@ namespace FabInspector.Tests
 
             // Mock async getDefinition response (202 Accepted)
             var operationId = "op-12345";
-            var locationUrl = $"https://api.fabric.microsoft.com/v1/operations/{operationId}";
+            var locationUrl = $"https://wabi-us-central-b-primary-redirect.analysis.windows.net/v1/operations/{operationId}";
             mockHandler.AddResponse(
                 "https://api.fabric.microsoft.com/v1/workspaces/test-workspace-id/items/item1/getDefinition",
                 HttpStatusCode.Accepted,

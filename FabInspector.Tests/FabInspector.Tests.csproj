@@ -57,9 +57,15 @@
     <ProjectReference Include="..\FabInspector.AvaloniaUI\FabInspector.AvaloniaUI.csproj" />
     <ProjectReference Include="..\FabInspector.CLI\FabInspector.CLI.csproj" />
     <ProjectReference Include="..\FabInspector.ImageLibrary\FabInspector.ImageLibrary.csproj" />
-    <ProjectReference Include="..\FabInspector.Core\FabInspector.Core.csproj" />
+    <Using Include="FabInspector.Fabric" />
+    <Using Include="FabInspector.ClientLibrary" />
+    <Using Include="FabInspector.ClientLibrary.Output" />
+    <ProjectReference Include="..\Ric.Core\Ric.Core.csproj" />
+    <ProjectReference Include="..\FabInspector.Fabric\FabInspector.Fabric.csproj" />
     <ProjectReference Include="..\FabInspector.WinImageLibrary\FabInspector.WinImageLibrary.csproj" />
     <ProjectReference Include="..\FabInspector.ClientLibrary\FabInspector.ClientLibrary.csproj" />
+    <ProjectReference Include="..\FabInspector.Operators\FabInspector.Operators.csproj" />
+    <ProjectReference Include="..\Ric.Operators\Ric.Operators.csproj" />
   </ItemGroup>
 
 

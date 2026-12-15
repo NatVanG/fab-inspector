@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Ric.Core</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Ric.Core</RootNamespace>
+    <SignAssembly>False</SignAssembly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="CustomRules\**" />
+    <EmbeddedResource Remove="CustomRules\**" />
+    <None Remove="CustomRules\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FabInspector.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="JsonLogic" Version="6.0.2" />
+    <PackageReference Include="JsonPatch.Net" Version="5.0.2" />
+    <PackageReference Include="JsonPath.Net" Version="3.0.2" />
+  </ItemGroup>
+
+</Project>

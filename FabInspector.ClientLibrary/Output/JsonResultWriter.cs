@@ -1,6 +1,6 @@
 using FabInspector.ClientLibrary.Utils;
-using FabInspector.Core;
-using FabInspector.Core.Output;
+using Ric.Core;
+using Ric.Core.Output;
 using System.Text.Json;
 
 namespace FabInspector.ClientLibrary.Output
@@ -27,7 +27,8 @@ namespace FabInspector.ClientLibrary.Output
                 RulesCatalogPath = context.RulesCatalogPath,
                 TagsFilter = context.TagsFilter,
                 Verbose = context.Verbose,
-                Results = context.TestResults
+                Results = context.TestResults.Select(result =>
+                    result as RuleSetTestResult ?? new RuleSetTestResult(result, null, null))
             };
 
             context.JsonTestRun = JsonSerializer.Serialize(testRun);

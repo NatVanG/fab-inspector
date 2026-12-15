@@ -14,19 +14,19 @@ namespace FabInspector.Tests
         [Test]
         public void PartQueryFactory_MapsSemanticModelToTMDLPartQuery()
         {
-            var partAssembly = typeof(FabInspector.Core.Part.Part).Assembly;
-            var factoryType = partAssembly.GetType("FabInspector.Core.Part.PartQueryFactory", throwOnError: true)!;
+            var partAssembly = typeof(FabricLocalFileSystem).Assembly;
+            var factoryType = partAssembly.GetType("FabInspector.Fabric.PartQueryFactory", throwOnError: true)!;
 
             var createMethod = factoryType.GetMethod(
                 "CreatePartQuery",
                 BindingFlags.Static | BindingFlags.NonPublic,
                 binder: null,
-                types: new[] { typeof(string), typeof(string), typeof(FabInspector.Core.IFabricFileSystem) },
+                types: new[] { typeof(string), typeof(string), typeof(IFabricFileSystem) },
                 modifiers: null);
 
             Assert.That(createMethod, Is.Not.Null);
 
-            var result = createMethod!.Invoke(null, new object?[] { "semanticmodel", SemanticModelFixturePath, null });
+            var result = createMethod!.Invoke(null, new object?[] { "semanticmodel", SemanticModelFixturePath, new FabricLocalFileSystem(SemanticModelFixturePath) });
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result!.GetType().Name, Is.EqualTo("TMDLPartQuery"));
@@ -35,15 +35,15 @@ namespace FabInspector.Tests
         [Test]
         public void TMDLPartQuery_Helpers_ReturnExpectedParts_AndLenientForMissing()
         {
-            var partAssembly = typeof(FabInspector.Core.Part.Part).Assembly;
-            var queryType = partAssembly.GetType("FabInspector.Core.Part.TMDLPartQuery", throwOnError: true)!;
+            var partAssembly = typeof(FabricLocalFileSystem).Assembly;
+            var queryType = partAssembly.GetType("FabInspector.Fabric.TMDLPartQuery", throwOnError: true)!;
 
             Assert.That(queryType.GetMethod("AllTables", BindingFlags.Instance | BindingFlags.Public), Is.Null);
             Assert.That(queryType.GetMethod("AllCultures", BindingFlags.Instance | BindingFlags.Public), Is.Null);
             Assert.That(queryType.GetMethod("AllRoles", BindingFlags.Instance | BindingFlags.Public), Is.Null);
             Assert.That(queryType.GetMethod("AllPerspectives", BindingFlags.Instance | BindingFlags.Public), Is.Null);
 
-            var query = Activator.CreateInstance(queryType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new object?[] { SemanticModelFixturePath, null }, null);
+            var query = Activator.CreateInstance(queryType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new object?[] { SemanticModelFixturePath, new FabricLocalFileSystem(SemanticModelFixturePath) }, null);
             Assert.That(query, Is.Not.Null);
 
             var rootPartProperty = queryType.GetProperty("RootPart");

@@ -5,7 +5,7 @@ VisualStudioVersion = 17.4.33110.190
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FabInspector.CLI", "FabInspector.CLI\FabInspector.CLI.csproj", "{979A67A2-A68A-472D-B1CF-C28068844D85}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FabInspector.Core", "FabInspector.Core\FabInspector.Core.csproj", "{E5113296-3D06-48BA-8113-0AAB4F790CAB}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Ric.Core", "Ric.Core\Ric.Core.csproj", "{E5113296-3D06-48BA-8113-0AAB4F790CAB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{D842426E-4F0A-42E7-8574-3D8C739651F1}"
 	ProjectSection(SolutionItems) = preProject
@@ -108,6 +108,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CICD", "CICD", "{EDAC6CD4-1
 		Docs\CICD\ContinuousIntegration-CustomRules-PBIR.yml = Docs\CICD\ContinuousIntegration-CustomRules-PBIR.yml
 		Docs\CICD\ContinuousIntegration-Rules-PBIR.yml = Docs\CICD\ContinuousIntegration-Rules-PBIR.yml
 	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FabInspector.Fabric", "FabInspector.Fabric\FabInspector.Fabric.csproj", "{66AD3EC7-0569-4F18-9A98-95631356195F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ric.Core.ConsumerTests", "Ric.Core.ConsumerTests\Ric.Core.ConsumerTests.csproj", "{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -238,6 +242,30 @@ Global
 		{C94179BA-8952-47E5-BE47-E7E43630D2EF}.Release|x64.Build.0 = Release|Any CPU
 		{C94179BA-8952-47E5-BE47-E7E43630D2EF}.Release|x86.ActiveCfg = Release|Any CPU
 		{C94179BA-8952-47E5-BE47-E7E43630D2EF}.Release|x86.Build.0 = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|x64.Build.0 = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Debug|x86.Build.0 = Debug|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|x64.ActiveCfg = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|x64.Build.0 = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|x86.ActiveCfg = Release|Any CPU
+		{66AD3EC7-0569-4F18-9A98-95631356195F}.Release|x86.Build.0 = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|x64.Build.0 = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Debug|x86.Build.0 = Debug|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|x64.ActiveCfg = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|x64.Build.0 = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|x86.ActiveCfg = Release|Any CPU
+		{B59ED7DF-DD38-4AF3-8D67-8FE386472CA7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

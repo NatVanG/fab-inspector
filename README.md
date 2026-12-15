@@ -41,7 +41,7 @@ Outputs can be written as Console, JSON, HTML, ADO, or GitHub formats or combine
 
 ![AvaloniaUI](docs/Images/FabInspector.AvaloniaUI.png)
 
-The cross-platform `FabInspector.AvaloniaUI` desktop application lets you run inspections without the CLI. Point it at a local Fabric item folder or a Fabric workspace, choose a rules file and output format, and click **Run**. Results are written to a local folder or directly to OneLake, and can auto-open in the browser as HTML. See the [GUI Reference](docs/gui-reference.md) for a full walkthrough.
+The cross-platform `FabInspector.AvaloniaUI` desktop application lets you run inspections without the CLI. Point it at a local Fabric item folder or a Fabric workspace, choose a rules file and output format, and click **Run**. Results are written to a local folder or directly to OneLake, and can auto-open in the browser as HTML. The application also includes a tab for accessing the [community rules library](https://natvang.github.io/fab-inspector-rules-library/). See the [GUI Reference](docs/gui-reference.md) for a full walkthrough.
 
 ### CLI
 
@@ -83,6 +83,8 @@ docker pull ghcr.io/natvang/fab-inspector:vX.Y.Z  # Replace vX.Y.Z with a publis
 docker pull ghcr.io/natvang/fab-inspector:latest
 ```
 
+Public rules URLs are restricted to approved HTTPS directory scopes. The bundled configuration approves `https://raw.githubusercontent.com/NatVanG/fab-inspector-rules-library/main/rulesets/` by default. Approve additional scopes in the external `App.config` beside the application; in Docker, bind-mount that configuration read-only at `/app/App.config`. This policy is shared by the CLI, MCP server, and Avalonia UI. See [configuration and Docker run examples](docs/cli-reference.md#public-rules-url-policy).
+
 For exact image identity in CI, pin the registry digest (`ghcr.io/natvang/fab-inspector@sha256:<digest>`).
 
 ## Documentation
@@ -100,7 +102,7 @@ For exact image identity in CI, pin the registry digest (`ghcr.io/natvang/fab-in
 | [Examples Index](docs/examples-index.md) | Catalog of rule files in ExampleRules by use case |
 | [Ric Operators](docs/Ric-Operators.md) | Local/query/transformation/file-system operators |
 | [FabInspector Operators](docs/FabInspector-Operators.md) | API, DAX, SQL, and DFS operators |
-| [Architecture](FabInspector.Core/Architecture.md) | Inspection engine and DI/concurrency internals |
+| [Architecture](docs/architecture.md) | Inspection engine and DI/concurrency internals |
 
 ## Base Rules
 
@@ -139,7 +141,7 @@ Fab Inspector supports CI/CD pipeline integration:
 - `-formats ADO` for Azure DevOps task commands
 - `-formats GitHub` for GitHub Actions annotations/logging
 
-Tutorial and sample links are documented in [CLI Reference](docs/cli-reference.md).
+Use [NatVanG/fab-inspector-cicd-example](https://github.com/NatVanG/fab-inspector-cicd-example) as the maintained exemplar sample solution for CI/CD integration. Additional tutorial and sample links are documented in [CLI Reference](docs/cli-reference.md).
 
 ## Wiki
 
