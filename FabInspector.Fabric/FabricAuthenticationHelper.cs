@@ -1,6 +1,7 @@
 using Azure.Core;
 using Azure.Identity;
 using Ric.Core;
+using System.Security.Cryptography.X509Certificates;
 
 namespace FabInspector.Fabric
 {
@@ -71,9 +72,10 @@ namespace FabInspector.Fabric
                 return new ClientCertificateCredential(tenantId, clientId, certificatePath);
             }
 
-            var cert = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadPkcs12FromFile(
-                certificatePath, certificatePassword,
-                System.Security.Cryptography.X509Certificates.X509KeyStorageFlags.EphemeralKeySet);
+            var keyStorageFlags = OperatingSystem.IsMacOS()
+                ? X509KeyStorageFlags.DefaultKeySet
+                : X509KeyStorageFlags.EphemeralKeySet;
+            var cert = X509CertificateLoader.LoadPkcs12FromFile(certificatePath, certificatePassword, keyStorageFlags);
             return new ClientCertificateCredential(tenantId, clientId, cert);
         }
 

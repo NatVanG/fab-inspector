@@ -71,13 +71,14 @@ public class DiRefactorTests
         Assert.That(options.FederatedToken, Is.EqualTo(args.FederatedToken));
     }
 
-    [Test]
-    public void FabricTokenProviderFactory_CreatesCertificateCredential()
+    [TestCase(".pfx")]
+    [TestCase(".p12")]
+    public void FabricTokenProviderFactory_CreatesCertificateCredential(string extension)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=inspection-test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.pfx");
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}{extension}");
         try
         {
             File.WriteAllBytes(path, certificate.Export(X509ContentType.Pfx, "test-password"));
