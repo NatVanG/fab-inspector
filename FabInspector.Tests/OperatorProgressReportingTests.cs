@@ -40,6 +40,7 @@ public class OperatorProgressReportingTests
                 new ToRecordOperator(),
                 new ToStringOperator(),
                 new FromYamlFileOperator(),
+                new FromYamlOperator(),
                 new RectangleOverlapOperator()
             ]),
         new JsonLogicOperatorRegistry(

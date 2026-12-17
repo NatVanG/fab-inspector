@@ -43,6 +43,21 @@ fab-inspector serve
 
 The server uses stdio transport. The client must be able to launch the executable and access the paths supplied in tool calls. Supply rules, targets, and authentication through tool arguments; starting the server does not select rules or begin an inspection.
 
+For clients using a top-level `mcpServers` configuration object, add:
+
+```json
+{
+  "mcpServers": {
+    "fab-inspector": {
+      "command": "fab-inspector",
+      "args": ["serve"]
+    }
+  }
+}
+```
+
+Use the configuration file and schema required by your client; configuration locations and formats can differ. See the [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) or your client's documentation. The executable must be on the client's `PATH`, or `command` must be its absolute path.
+
 Each tool call requires exactly one of `rules` (a rules JSON file) or `rulesCatalogPath` (a catalog referencing multiple rulesets). Choose the team's approved rules source. Discovery searches that source, not every available Fabric policy. The bundled [base rules](../Rules/Base-rules.json) focus on report visual quality; provide suitable rules for other item types and requirements. See the [Rules Guide](rules-guide.md) and [Examples Index](examples-index.md).
 
 ## Workflow

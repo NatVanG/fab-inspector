@@ -11,7 +11,7 @@ For a guide on when to use Ric vs FabInspector operators, see [Operators Overvie
 ## Contents
 
 - [Navigation & Query](#navigation-query): `part`, `partinfo`, `path`, `query`, `drillvar`, `let`
-- [Data Transformation](#data-transformation): `coalesce`, `tostring`, `torecord`, `typeof`, `keys`, `values`, `distinct`, `count`
+- [Data Transformation](#data-transformation): `coalesce`, `tostring`, `fromyaml`, `torecord`, `typeof`, `keys`, `values`, `distinct`, `count`
 - [String Operations](#string-operations): `strcontains`, `strsplit`, `strjoin`, `regexextract`
 - [Array Operations](#array-operations): `slice`
 - [Set Operations](#set-operations): `union`, `intersection` (`intersect` alias), `diff`, `symdiff`, `equalsets`
@@ -195,6 +195,28 @@ Converts any JSON value to its JSON string representation.
 ```json
 { "tostring": [{ "var": "version" }] }
 ```
+
+---
+
+### `fromyaml`
+
+Parses YAML text returned by another operator or supplied as a literal string. Unlike `fromyamlfile`, this operator does not read a file.
+
+| Parameter | Type | Description |
+|---|---|---|
+| inputString | string | YAML text, typically returned by another operator |
+
+**Returns:** A parsed JSON value for one YAML document, an array of values for multiple documents separated by `---`, or `null` for empty input. Non-string input and invalid YAML raise errors.
+
+```json
+{ "fromyaml": [{ "var": "yamlText" }] }
+```
+
+```json
+{ "fromyaml": [{ "strjoin": [["name: example", "enabled: true"], "\n"] }] }
+```
+
+The second example returns `{ "name": "example", "enabled": true }`. A single argument may also be supplied without an enclosing array.
 
 ---
 

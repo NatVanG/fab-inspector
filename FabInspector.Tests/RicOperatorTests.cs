@@ -44,6 +44,7 @@ namespace FabInspector.Tests
                     new ToRecordOperator(),
                     new ToStringOperator(),
                     new FromYamlFileOperator(),
+                    new FromYamlOperator(),
                     new KeysOperator(),
                     new ValuesOperator(),
                     new DistinctOperator(),
@@ -64,6 +65,146 @@ namespace FabInspector.Tests
                 PropertyNameCaseInsensitive = true
             };
         }
+
+        #region FromYaml
+
+        [TestCase("name: test\nsettings:\n  enabled: true\n  count: 2\nitems:\n  - first\n  - second",
+            """{"name":"test","settings":{"enabled":true,"count":2},"items":["first","second"]}""")]
+        [TestCase("- first\n- second", """["first","second"]""")]
+        [TestCase("42", "42")]
+        [TestCase("true", "true")]
+        [TestCase("null", "null")]
+        [TestCase("plain text", "\"plain text\"")]
+        [TestCase("name: first\n---\nname: second", """[{"name":"first"},{"name":"second"}]""")]
+        [TestCase("first\n---\n- second\n- third", """["first",["second","third"]]""")]
+        [TestCase("", "null")]
+        [TestCase(" \n# comment only\n", "null")]
+        public void FromYaml_ParsesOperatorOutput(string yaml, string expectedJson)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                """{"fromyaml": [{"var": "yaml"}]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(new JsonObject { ["yaml"] = yaml });
+
+            Assert.That(JsonNode.DeepEquals(JsonNode.Parse(expectedJson), result), Is.True);
+        }
+
+        [TestCase("""{"fromyaml": "name: test"}""")]
+        [TestCase("""{"fromyaml": ["name: test"]}""")]
+        [TestCase("""{"fromyaml": {"var": "yaml"}}""")]
+        public void FromYaml_AcceptsSingleArgumentForms(string json)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+
+            Assert.That(rule, Is.InstanceOf<FromYamlRule>());
+            var result = rule!.Apply(new JsonObject { ["yaml"] = "name: test" });
+
+            Assert.That(result?["name"]?.GetValue<string>(), Is.EqualTo("test"));
+        }
+
+        [Test]
+        public void FromYaml_ComposesWithStringJoin()
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                """{"fromyaml": [{"strjoin": [["name: test", "enabled: true"], "\n"]}]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+
+            Assert.That(JsonNode.DeepEquals(JsonNode.Parse("""{"name":"test","enabled":true}"""), result), Is.True);
+        }
+
+        [Test]
+        public void FromYaml_UsesMapContext()
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                """{"map": [["name: first", "name: second"], {"fromyaml": [{"var": ""}]}]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+
+            Assert.That(JsonNode.DeepEquals(JsonNode.Parse("""[{"name":"first"},{"name":"second"}]"""), result), Is.True);
+        }
+
+        [TestCase("null")]
+        [TestCase("42")]
+        [TestCase("true")]
+        [TestCase("{}")]
+        [TestCase("[]")]
+        public void FromYaml_NonStringOperatorOutput_Throws(string json)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                """{"fromyaml": [{"var": ""}]}""",
+                _serializerOptions);
+
+            Assert.That(() => rule!.Apply(JsonNode.Parse(json)),
+                Throws.TypeOf<JsonLogicException>().With.Message.Contains("requires a string"));
+        }
+
+        [Test]
+        public void FromYaml_InvalidYaml_Throws()
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                """{"fromyaml": ["items: [unclosed"]}""",
+                _serializerOptions);
+
+            Assert.That(() => rule!.Apply(null),
+                Throws.TypeOf<JsonLogicException>().With.Message.StartsWith("FromYamlRule - error loading YAML text:"));
+        }
+
+        [TestCase("""{"fromyaml": []}""")]
+        [TestCase("""{"fromyaml": ["first", "second"]}""")]
+        public void FromYaml_InvalidArgumentCount_Throws(string json)
+        {
+            Assert.That(() => JsonSerializer.Deserialize<Rule>(json, _serializerOptions),
+                Throws.TypeOf<JsonException>());
+        }
+
+        [TestCase("name: test", """{"name":"test"}""")]
+        [TestCase("name: first\n---\nname: second", """[{"name":"first"},{"name":"second"}]""")]
+        [TestCase("", "null")]
+        public void FromYamlFile_PreservesDocumentHandling(string yaml, string expectedJson)
+        {
+            using var scope = UseLocalFileSystem();
+            var tempFile = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(tempFile, yaml);
+                var json = new JsonObject { ["fromyamlfile"] = new JsonArray(tempFile) }.ToJsonString();
+                var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+
+                var result = rule!.Apply(null);
+
+                Assert.That(JsonNode.DeepEquals(JsonNode.Parse(expectedJson), result), Is.True);
+            }
+            finally
+            {
+                File.Delete(tempFile);
+            }
+        }
+
+        [Test]
+        public void FromYamlFile_InvalidYaml_PreservesError()
+        {
+            using var scope = UseLocalFileSystem();
+            var tempFile = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(tempFile, "items: [unclosed");
+                var json = new JsonObject { ["fromyamlfile"] = new JsonArray(tempFile) }.ToJsonString();
+                var rule = JsonSerializer.Deserialize<Rule>(json, _serializerOptions);
+
+                Assert.That(() => rule!.Apply(null),
+                    Throws.TypeOf<JsonLogicException>().With.Message.StartsWith("FromYamlFileRule - error loading YAML file:"));
+            }
+            finally
+            {
+                File.Delete(tempFile);
+            }
+        }
+
+        #endregion
 
         #region Keys
 

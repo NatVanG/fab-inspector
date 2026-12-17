@@ -8,129 +8,119 @@ namespace FabInspector.ClientLibrary.Utils
         /// </summary>
         public static void DisplayHelp()
         {
-            var helpText = @"
-FabInspector CLI - Power BI / Fabric Inspector Command Line Tool
+            var helpText = @"Fab Inspector CLI - Inspect Microsoft Fabric items against JSONLogic rules.
 
 USAGE:
-  fab-inspector -fabricitem <path> -rules <path> [options]
-  fab-inspector -fabricitem <path> -rulescatalog <path> [options]
+  fab-inspector -fabricitem <path> -rules <path-or-url> [options]
+  fab-inspector -fabricitem <path> -rulescatalog <path-or-url> [options]
+  fab-inspector -fabricworkspace <workspace-id> [-fabricitem <item-id>]
+    -rules <path-or-url> -authmethod <method> [options]
+  fab-inspector -fabricworkspace <workspace-id> [-fabricitem <item-id>]
+    -rulescatalog <path-or-url> -authmethod <method> [options]
+  fab-inspector -help
+  fab-inspector -version
   fab-inspector serve
 
-MCP SERVER MODE:
-  serve                           Start as an MCP (Model Context Protocol) server over stdio.
-                                  Exposes CLI functionality as MCP tools for AI assistants.
-                                  
-                                  VS Code / Claude Desktop configuration example:
-                                  {
-                                    ""mcpServers"": {
-                                      ""fab-inspector"": {
-                                        ""command"": ""fab-inspector"",
-                                        ""args"": [""serve""]
-                                      }
-                                    }
-                                  }
-
-REQUIRED PARAMETERS:
-  -fabricitem <path>|<guid>       Path to local folder containing one or more Fabric item definition or, if supplied with -fabricworkspace, Fabric item ID (guid).
-                                  Legacy behaviour: path to local Power BI report's .pbip file path or .Report folder path also works but is deprecated.
-  
-  -rules <path>                   Local JSON path, anonymous HTTPS .json URL, or authenticated OneLake DFS URL
-  -rulescatalog <path>            Path to rules catalog file (JSON) or OneLake URL to catalog file
-                                  Exactly one of -rules or -rulescatalog must be specified
-                                  Catalog rulesets of type 'url' use the same HTTPS rules download policy
-                                  Public URLs require approved directory prefixes in App.config beside the application
-                                  HTTPS rules: no query strings or origin credentials; payload less than 10 MB
-                                  System/configured web proxies are supported; only use trusted rules sources
-  
-ALTERNATIVE INPUT OPTIONS (use one of these):
-  -pbipreport <path>              Deprecated: Path to Power BI file
-  -pbip <path>                    Path to Power BI Project file
-  -fabricworkspace <guid>         Fabric workspace ID (must be a GUID) - requires authentication
-
-OPTIONAL PARAMETERS:
-  -output <path>                  Output local directory path or OneLake folder URL (default: local temporary folder)
-  -formats <list>                 Output formats separated by comma/semicolon/pipe
-                                  Valid: CONSOLE, HTML, JSON, PNG, ADO, GITHUB
-                                  (default: CONSOLE)
-  -verbose <true|false>           Display all results including passes (default: false)
-  -parallel <true|false>          Enable parallel rule processing (default: false)
-  -overwriteoutput <true|false>   Overwrite existing output (default: false)
-  -tags <tag1,tag2,...>           Comma-separated rule tags. When provided, only rules containing any
-                                  matching tag (case-insensitive) are run; empty runs all applicable rules.
-
-AUTHENTICATION PARAMETERS (use -authmethod):
-  -authmethod <method>            Authentication method (default: local)
-                                  Valid: local, interactive, azurecli, clientsecret, certificate, 
-                                         federatedtoken, managedidentity
-  
-  LOCAL (default - no authentication):
-    No additional parameters needed
-  
-  INTERACTIVE:
-    -clientid <id>                Azure AD application ID (optional)
-    -tenantid <id>                Azure tenant ID (optional)
-  
-  AZURECLI (developer flow - requires prior 'az login'):
-    -tenantid <id>                Azure tenant ID (optional, pins to a specific tenant)
-    Uses the Azure CLI token cache. No client ID or secrets needed.
-    Run 'az login' before using this method.
-  
-  CLIENTSECRET:
-    -tenantid <id>                Azure tenant ID or name
-    -clientid <id>                Azure AD application ID
-    -clientsecret <secret>        Azure AD client secret
-    (Can also use environment variables: FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET)
-  
-  CERTIFICATE:
-    -tenantid <id>                Azure tenant ID or name
-    -clientid <id>                Azure AD application ID
-    -certificatepath <path>       Path to certificate file (.pem, .p12)
-    -certificatepassword <pwd>    Certificate password (optional)
-    Or set FABRIC_CERTIFICATE_PASSWORD instead of passing the password as an argument.
-  
-  FEDERATEDTOKEN:
-    -tenantid <id>                Azure tenant ID or name
-    -clientid <id>                Azure AD application ID
-    -federatedtoken <token>       Federated token for authentication
-    Or set FABRIC_FEDERATED_TOKEN; a fixed token cannot be renewed after expiry.
-  
-  MANAGEDIDENTITY:
-    -clientid <id>                Client ID (optional, for user-assigned identity)
+  Specify exactly one of -rules or -rulescatalog for inspection.
+  <...> denotes a value; [...] denotes optional arguments.
+  Boolean options require an explicit true or false value.
 
 EXAMPLES:
-  # Local analysis with console output
-  fab-inspector -pbip report.pbip -rules rules.json -formats CONSOLE
-  
-  # Generate HTML output
-  fab-inspector -fabricitem report.pbip -rules rules.json -output results -formats HTML
+  Inspect a local item (console output is the default):
+  fab-inspector -fabricitem ""Sales.Report"" -rules ""rules.json""
 
-  # Run multiple rulesets from a catalog
-  fab-inspector -fabricitem report.pbip -rulescatalog rules-catalog.json -formats JSON
-  
-  # Analyze Fabric workspace with client secret authentication, output to OneLake in JSON format
-  fab-inspector -fabricworkspace a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6 -rules rules.json ^
-    -authmethod clientsecret -tenantid tenant-id -clientid app-id ^
-    -output https://myorg.dfs.core.windows.net/results/ -formats JSON
+  Inspect a local folder using a catalog and save JSON results:
+  fab-inspector -fabricitem ""FabricProject"" -rulescatalog ""catalog.json"" -formats JSON -output ""out""
 
-  # Analyze Fabric workspace with client secret authentication, output to Azure DevOps logging commands (as part of a CI/CD pipeline)
-  fab-inspector -fabricworkspace a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6 -rules rules.json ^
-    -authmethod clientsecret -tenantid tenant-id -clientid app-id ^
-    -formats ADO
-  
-  # Analyze specific Fabric item in workspace
-  fab-inspector -fabricworkspace workspace-guid -fabricitem item-guid -rules rules.json ^
-    -authmethod interactive
+  Inspect all items in a workspace after running az login:
+  fab-inspector -fabricworkspace 12345678-1234-1234-1234-123456789abc -rules rules.json -authmethod azurecli
 
-  # Developer flow: analyze Fabric workspace using Azure CLI credentials (after 'az login')
-  fab-inspector -fabricworkspace workspace-guid -rules rules.json ^
-    -authmethod azurecli
+TARGET OPTIONS:
+  -fabricitem <path-or-id>      Local item/root folder (subfolders are searched), or item GUID
+                                with -fabricworkspace. Local .Report folders and .pbip files work.
+  -fabricworkspace <guid>       Workspace GUID. Omit -fabricitem to inspect all workspace items;
+                                supply an item GUID to inspect one item. Requires non-local auth.
 
-  # Developer flow with tenant pinning
-  fab-inspector -fabricworkspace workspace-guid -rules rules.json ^
-    -authmethod azurecli -tenantid my-tenant-id
+RULES OPTIONS (exactly one required for inspection):
+  -rules <path-or-url>          Local rules JSON, anonymous HTTPS .json URL, or OneLake DFS URL.
+  -rulescatalog <path-or-url>   Local catalog JSON or OneLake DFS URL; not a generic HTTPS URL.
+                                Catalogs reference multiple rulesets, including HTTPS URLs.
+  Public HTTPS rules require approved directory scopes in App.config beside the application.
+  The bundled rules-library scope is approved by default. No URL queries or origin credentials;
+  JSON payloads must be less than 10 MB. System/configured web proxies are supported.
+  OneLake rules, catalogs, and output require non-local authentication.
+  Use trusted rules: rules can call authenticated APIs and apply patches.
 
-For more information, visit: https://github.com/NatVanG/fab-inspector
-";
+OUTPUT OPTIONS:
+  -output <path-or-url>         Local directory or OneLake DFS folder URL (default: temporary).
+                                Set -output to keep generated reports.
+  -formats <list>               Formats separated by comma, semicolon, or pipe (default: CONSOLE).
+                                Values are case-insensitive; quote lists using ';' or '|'.
+    CONSOLE                     Print rule results to the console.
+    JSON                        Write structured results to a JSON file.
+    HTML                        Write an HTML report, including page wireframes.
+                                Opens automatically if -output and CONSOLE are both omitted.
+    PNG                         Write report page wireframe images highlighting failing visuals.
+    ADO                         Emit Azure DevOps pipeline logging commands.
+    GITHUB                      Emit GitHub Actions logging/annotations.
+  -overwriteoutput <true|false> Allow overwriting existing output artifacts (default: false).
+
+EXECUTION OPTIONS:
+  -verbose <true|false>         Include passing rule results (default: false).
+  -tags <tag1,tag2,...>         Run rules with any matching tag (case-insensitive); empty runs all.
+  -parallel <true|false>        Process rules in parallel (default: false).
+                                Remote operators may hit throttling sooner. Avoid parallel use
+                                with scannerapi, which polls for up to 5 minutes per request.
+
+AUTHENTICATION:
+  -authmethod <method>          Select a method (default: local).
+    local                       No authentication; local items and public HTTPS rules.
+    interactive                 Browser sign-in; client ID and tenant ID are optional.
+    azurecli                    Use a prior az login; optional tenant ID pins the tenant.
+    clientsecret                Requires tenant ID, client ID, and client secret.
+    certificate                 Requires tenant ID, client ID, and certificate path.
+    federatedtoken              Requires tenant ID, client ID, and a fixed federated JWT.
+                                The JWT cannot be renewed after expiry.
+    managedidentity             System-assigned identity, or client ID for user-assigned identity.
+
+CREDENTIAL OPTIONS:
+  -clientid <id>                Microsoft Entra application/client ID.
+  -tenantid <id-or-name>        Microsoft Entra tenant ID or name.
+  -clientsecret <secret>        Service principal client secret.
+  -certificatepath <path>       Certificate file path.
+  -certificatepassword <pwd>    Certificate password, if needed.
+  -federatedtoken <token>       Actual federated JWT, not the GitHub OIDC request token.
+
+ENVIRONMENT VARIABLES:
+  Used when the corresponding option is omitted; explicit flags take precedence.
+  FABRIC_CLIENT_ID              -clientid
+  FABRIC_TENANT_ID              -tenantid
+  FABRIC_CLIENT_SECRET          -clientsecret
+  FABRIC_CERTIFICATE_PASSWORD   -certificatepassword
+  FABRIC_FEDERATED_TOKEN        -federatedtoken
+  Prefer managed identity/federation, or inject secrets from a protected store. Command-line
+  secrets may appear in process listings/logs; environment variables are not a secret vault.
+
+HELP AND VERSION:
+  -help, --help, -h, /?         Show help and exit; accepted anywhere, ignoring other arguments.
+  -version                      Print only the CLI version (vMAJOR.MINOR.PATCH); use on its own.
+
+LEGACY OPTIONS:
+  -pbip <path>                  Deprecated alias for -fabricitem.
+  -pbipreport <path>            Deprecated alias for -fabricitem.
+  -pbix <path>                  Not supported; use an exported Fabric item definition instead.
+
+MCP SERVER:
+  serve                         Start a Model Context Protocol server over stdio.
+                                Exposes discover_rules and inspect; does not start an inspection.
+
+DOCUMENTATION:
+  CLI reference and advanced examples:
+  https://github.com/NatVanG/fab-inspector/blob/main/docs/cli-reference.md
+  MCP client setup:
+  https://github.com/NatVanG/fab-inspector/blob/main/docs/agentic-development.md
+  Feedback and issues:
+  https://github.com/NatVanG/fab-inspector/issues";
             Console.WriteLine(helpText);
         }
 

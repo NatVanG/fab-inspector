@@ -14,10 +14,18 @@ internal partial class Program
 
     private static async Task Main(string[] args)
     {
-        // Check for help flag before processing anything else
-        if (args.Length > 0 && (args[0].Equals("-help", StringComparison.OrdinalIgnoreCase) || 
-            args[0].Equals("--help", StringComparison.OrdinalIgnoreCase) ||
-            args[0].Equals("/?", StringComparison.OrdinalIgnoreCase)))
+        if (args.Length == 1 && args[0].Equals("-version", StringComparison.OrdinalIgnoreCase))
+        {
+            var version = typeof(Program).Assembly.GetName().Version
+                ?? throw new InvalidOperationException("The CLI assembly version is unavailable.");
+            Console.WriteLine($"v{version.ToString(3)}");
+            return;
+        }
+
+        if (args.Any(arg => arg.Equals("-help", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("--help", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("-h", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("/?", StringComparison.OrdinalIgnoreCase)))
         {
             ArgsUtils.DisplayHelp();
             return;
@@ -94,6 +102,7 @@ internal partial class Program
                 new ToRecordOperator(),
                 new ToStringOperator(),
                 new FromYamlFileOperator(),
+                new FromYamlOperator(),
                 new KeysOperator(),
                 new ValuesOperator(),
                 new DistinctOperator(),

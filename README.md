@@ -68,6 +68,13 @@ Show all CLI options:
 ```bash
 fab-inspector -help
 ```
+
+Show only the installed CLI version:
+
+```bash
+fab-inspector -version
+```
+
 ## Releases
 
 Release binaries for the CLI and GUI are published at: https://github.com/NatVanG/fab-inspector/releases

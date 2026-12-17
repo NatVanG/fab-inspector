@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0] - 2026-12-17
+
+### Added
+- Added the `fromyaml` JSONLogic operator to parse YAML text from another operator or a literal string into JSON, available in the CLI/MCP and both desktop apps. Supports single and multiple YAML documents, returns `null` for empty input, and reports invalid YAML or non-string input as errors.
+- Added a standalone `-version` CLI option that prints only the installed version as `vMAJOR.MINOR.PATCH`, without requiring inspection parameters or authentication.
+
+### Changed
+- Reorganized CLI help into grouped options with clearer usage, common examples, defaults, output formats, authentication requirements, environment variables, and rules trust guidance.
+- Help flags are now accepted anywhere in the argument list, with `-h` joining `-help`, `--help`, and `/?`. Help ignores other arguments and exits without starting an inspection or the MCP server.
+- Expanded CLI, operator, and MCP setup documentation, including client configuration examples and guidance for secure credentials and rules sources.
+
 ## [4.2.0] - 2026-12-14
 
 ### Breaking

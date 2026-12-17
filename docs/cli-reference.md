@@ -2,6 +2,43 @@
 
 All command-line parameters for `fab-inspector`.
 
+## Usage
+
+Local item or root folder (subfolders are searched):
+
+```text
+fab-inspector -fabricitem <path> -rules <path-or-url> [options]
+fab-inspector -fabricitem <path> -rulescatalog <path-or-url> [options]
+```
+
+All items in a workspace:
+
+```text
+fab-inspector -fabricworkspace <workspace-id>
+  -rules <path-or-url> -authmethod <method> [options]
+fab-inspector -fabricworkspace <workspace-id>
+  -rulescatalog <path-or-url> -authmethod <method> [options]
+```
+
+One item in a workspace:
+
+```text
+fab-inspector -fabricworkspace <workspace-id> -fabricitem <item-id>
+  -rules <path-or-url> -authmethod <method> [options]
+fab-inspector -fabricworkspace <workspace-id> -fabricitem <item-id>
+  -rulescatalog <path-or-url> -authmethod <method> [options]
+```
+
+Specify exactly one of `-rules` or `-rulescatalog` for inspection. Workspace and item IDs must be GUIDs. Angle brackets denote values to replace; square brackets denote optional arguments. Indented usage lines continue the preceding command; enter each command on a single line. Boolean options require an explicit `true` or `false` value.
+
+Start with a local inspection:
+
+```text
+fab-inspector -fabricitem "Sales.Report" -rules "rules.json"
+```
+
+Use `fab-inspector -help` for the grouped option summary, or see [Examples](#examples) for authentication, OneLake, and CI/CD scenarios.
+
 ---
 
 ## Parameters
@@ -56,10 +93,10 @@ Optional, defaults to `local`.
 | `managedidentity` | Managed identity authentication. |
 
 ```-clientid clientid```  
-Optional. Azure AD application (client) ID. Required for `clientsecret`, `certificate`, and `federatedtoken`. Optional for `interactive` and `managedidentity`. Can also be provided via the `FABRIC_CLIENT_ID` environment variable.
+Optional. Microsoft Entra application (client) ID. Required for `clientsecret`, `certificate`, and `federatedtoken`. Optional for `interactive` and `managedidentity`. Can also be provided via the `FABRIC_CLIENT_ID` environment variable.
 
 ```-tenantid tenantid```  
-Optional. Azure AD tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `interactive` and `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
+Optional. Microsoft Entra tenant ID/name. Required for `clientsecret`, `certificate`, and `federatedtoken`; optional for `interactive` and `azurecli` tenant pinning. Can also be provided via `FABRIC_TENANT_ID`.
 
 ```-clientsecret secret```  
 Optional. Required for `clientsecret`. Can also be provided via `FABRIC_CLIENT_SECRET`. See [Handling client secrets safely](#handling-client-secrets-safely).
@@ -76,21 +113,21 @@ Optional. Required for `federatedtoken`. Can also be provided via `FABRIC_FEDERA
 Token acquisition is lazy: prompts and token-acquisition errors occur when the first remote operation needs a token. Invalid configuration or credential construction can still fail earlier.
 
 ```-output directorypath|onelakeurl```  
-Optional. Output local directory path or OneLake folder URL. If omitted, a temporary local directory is created. OneLake output requires non-local authentication.
+Optional. Output local directory path or OneLake folder URL. If omitted, a temporary local directory is created; specify `-output` to keep generated reports. OneLake output requires non-local authentication.
 
 ```-overwriteoutput true|false```  
 Optional, false by default. If true, existing output artifacts can be overwritten.
 
 ```-formats CONSOLE,JSON,HTML,PNG,ADO,GitHub```  
-Optional. Comma-separated list of output formats.
+Optional. List of output formats separated by commas, semicolons, or pipes. Values are case-insensitive. Quote lists containing `;` or `|` so the shell does not interpret them.
 
 | Format | Description |
 |---|---|
 | `CONSOLE` (default) | Writes results to standard console output. Used when `-formats` is not specified. |
 | `JSON` | Writes results to a JSON file. |
-| `HTML` | Writes results to a formatted HTML page. If no output directory is specified and HTML is enabled, the page opens automatically. HTML output includes report page wireframe images so `PNG` is usually not needed in addition. |
+| `HTML` | Writes results to a formatted HTML page. If no output directory is specified and `CONSOLE` is not requested, the page opens automatically. HTML output includes report page wireframe images so `PNG` is usually not needed in addition. |
 | `PNG` | Writes report page wireframe images highlighting failing visuals. |
-| `ADO` | Emits Azure DevOps task commands (`task.logissue`, `task.complete`) for pipeline integration. When `ADO` is specified, other output formats are ignored. |
+| `ADO` | Emits Azure DevOps task commands (`task.logissue`, `task.complete`) for pipeline integration. Can be combined with file formats such as `JSON` or `HTML`. |
 | `GitHub` | Emits GitHub Actions-compatible logging/annotations. |
 
 ```-verbose true|false```  
@@ -116,8 +153,17 @@ Deprecated. Use `-fabricitem` instead. Targeting a `*.pbip` file still works for
 ```-pbix filepath```  
 Not currently supported.
 
-```-help``` (or ```--help``` or ```/?```)  
-Displays all CLI options and short descriptions.
+```-help``` (or ```--help```, ```-h```, or ```/?```)
+
+Displays grouped CLI options, defaults, and common examples, then exits successfully. Help flags are case-insensitive and accepted anywhere in the argument list. Other arguments are ignored: help does not validate inspection parameters, authenticate, start an inspection, or start the MCP server. For example, `fab-inspector serve --help` displays help instead of starting the server.
+
+```-version```
+
+Use on its own to print only the current CLI version, prefixed with `v` (for example, `v4.2.0`), and exit successfully. No inspection or authentication parameters are required.
+
+```serve```
+
+Starts the Model Context Protocol (MCP) server over stdio, exposing `discover_rules` and `inspect`. Starting the server does not begin an inspection. See [MCP client setup](agentic-development.md#connect-the-cli-as-an-mcp-server) for configuration, and [MCP Tool Examples](#mcp-tool-examples) for tool arguments.
 
 ---
 

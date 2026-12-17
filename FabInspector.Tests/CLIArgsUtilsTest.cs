@@ -1,10 +1,120 @@
 using FabInspector.ClientLibrary.Utils;
+using System.Diagnostics;
 
 #pragma warning disable CS8602 
 namespace FabInspector.Tests
 {
     public class CLIArgsUtilsTest
     {
+        [TestCase("-version")]
+        [TestCase("-VERSION")]
+        public async Task VersionOption_PrintsOnlyCliVersionAndExitsSuccessfully(string option)
+        {
+            var result = await RunCliAsync(option);
+            var cliVersion = typeof(FabInspectorTools).Assembly.GetName().Version!.ToString(3);
+
+            Assert.That(result.ExitCode, Is.Zero, result.Error);
+            Assert.That(result.Error, Is.Empty);
+            Assert.That(result.Output, Is.EqualTo($"v{cliVersion}{Environment.NewLine}"));
+        }
+
+        [TestCase("-help")]
+        [TestCase("--help")]
+        [TestCase("/?")]
+        [TestCase("-h")]
+        [TestCase("-H")]
+        [TestCase("-help", "-not-an-option")]
+        [TestCase("-not-an-option", "--help")]
+        [TestCase("-fabricitem", "missing.Report", "-rules", "missing.json", "-h")]
+        [TestCase("-fabricworkspace", "not-a-guid", "/?")]
+        [TestCase("serve", "--help")]
+        public async Task HelpOption_ExitsSuccessfullyWithoutStartingInspectionOrServer(params string[] args)
+        {
+            var result = await RunCliAsync(args);
+
+            Assert.That(result.ExitCode, Is.Zero, result.Error);
+            Assert.That(result.Error, Is.Empty);
+            Assert.That(result.Output, Does.StartWith("Fab Inspector CLI"));
+            Assert.That(result.Output, Does.Contain("USAGE:"));
+            Assert.That(result.Output, Does.Not.Contain("Attach debugger"));
+        }
+
+        [Test]
+        public async Task HelpUsage_ShowsBothRulesOptionsForLocalAndWorkspaceModes()
+        {
+            var result = await RunCliAsync("-help");
+            var usage = result.Output.Split("EXAMPLES:", 2, StringSplitOptions.None)[0];
+
+            Assert.That(result.ExitCode, Is.Zero, result.Error);
+            foreach (var rulesOption in new[] { "-rules", "-rulescatalog" })
+            {
+                Assert.That(usage, Does.Contain(
+                    $"fab-inspector -fabricitem <path> {rulesOption} <path-or-url> [options]"));
+                Assert.That(usage, Does.Contain(
+                    $"fab-inspector -fabricworkspace <workspace-id> [-fabricitem <item-id>]{Environment.NewLine}" +
+                    $"    {rulesOption} <path-or-url> -authmethod <method> [options]"));
+            }
+        }
+
+        [Test]
+        public async Task HelpOutput_FitsReadableLineWidthsWithoutTerminalEscapes()
+        {
+            var result = await RunCliAsync("-help");
+
+            Assert.That(result.ExitCode, Is.Zero, result.Error);
+            Assert.That(result.Output.Contains('\u001b'), Is.False);
+            foreach (var line in result.Output.Split('\n'))
+            {
+                var maxWidth = line.StartsWith("  fab-inspector ", StringComparison.Ordinal) ? 110 : 100;
+                Assert.That(line.TrimEnd('\r').Length, Is.LessThanOrEqualTo(maxWidth), line);
+            }
+        }
+
+        private static async Task<(int ExitCode, string Output, string Error)> RunCliAsync(params string[] args)
+        {
+            var cliAssembly = typeof(FabInspectorTools).Assembly;
+            var testAssemblyPath = typeof(CLIArgsUtilsTest).Assembly.Location;
+            var startInfo = new ProcessStartInfo("dotnet")
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            startInfo.ArgumentList.Add("exec");
+            startInfo.ArgumentList.Add("--runtimeconfig");
+            startInfo.ArgumentList.Add(Path.ChangeExtension(testAssemblyPath, ".runtimeconfig.json"));
+            startInfo.ArgumentList.Add("--depsfile");
+            startInfo.ArgumentList.Add(Path.ChangeExtension(testAssemblyPath, ".deps.json"));
+            startInfo.ArgumentList.Add(cliAssembly.Location);
+            foreach (var arg in args)
+            {
+                startInfo.ArgumentList.Add(arg);
+            }
+
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Could not start the CLI.");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            try
+            {
+                process.StandardInput.Close();
+                var output = process.StandardOutput.ReadToEndAsync();
+                var error = process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync(timeout.Token);
+
+                return (process.ExitCode, await output, await error);
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+            }
+        }
+
         [Test]
         [NonParallelizable]
         public void SecretEnvironmentInputs_AllowExplicitArgumentOverride()

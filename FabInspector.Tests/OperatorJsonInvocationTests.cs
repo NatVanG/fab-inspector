@@ -48,6 +48,7 @@ namespace FabInspector.Tests
                     new ToRecordOperator(),
                     new ToStringOperator(),
                     new FromYamlFileOperator(),
+                    new FromYamlOperator(),
                     new LetOperator(),
                     new RectangleOverlapOperator()
                 });

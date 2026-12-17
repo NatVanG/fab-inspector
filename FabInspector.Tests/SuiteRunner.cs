@@ -447,6 +447,7 @@ public class SuiteRunner
                 new ToRecordOperator(),
                 new ToStringOperator(),
                 new FromYamlFileOperator(),
+                new FromYamlOperator(),
                 new RectangleOverlapOperator()
         }));
 
