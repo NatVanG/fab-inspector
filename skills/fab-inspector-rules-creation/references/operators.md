@@ -137,6 +137,7 @@ Set operators compare JSON values deeply and remove duplicates.
 | `strjoin` | `[array, separator]` | Joined string. |
 | `regexextract` | `[string, regex, groupIndex?]` | Array of matches; optional .NET capture-group index, default full match. |
 | `tostring` | `[value]` | String representation. |
+| `fromyaml` | `[yamlText]` | Parses a string, including another operator's output, as YAML. One document yields a JSON value, multiple documents an array, and empty input null. Non-string input and invalid YAML raise errors. |
 | `count` | `[array]` | Element count. |
 | `torecord` | `[key1, value1, key2, value2, ...]` | Object; requires alternating key/value pairs. |
 | `distinct` | `[array]` | Array with deep-equal duplicates removed. |

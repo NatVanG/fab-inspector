@@ -17,7 +17,7 @@ Fab Inspector extends the [JSON Logic](https://jsonlogic.com/operations.html) bu
 | Capability | Use | Operator family |
 |---|---|---|
 | Navigate or iterate Fabric item files | Parse and query a part of the item being tested | [Ric Operators](ric-operators.md) — `part`, `partinfo`, `path` |
-| Transform or reshape data | Convert, join, split, count, or filter data already loaded | [Ric Operators](ric-operators.md) — `coalesce`, `tostring`, `count`, `distinct`, `keys`, `values`, etc. |
+| Transform or reshape data | Convert, join, split, count, or filter data already loaded | [Ric Operators](ric-operators.md) — `coalesce`, `tostring`, `fromyaml`, `count`, `distinct`, `keys`, `values`, etc. |
 | String and regex operations | Match patterns, split, join, or extract via regex | [Ric Operators](ric-operators.md) — `strcontains`, `strsplit`, `strjoin`, `regexextract` |
 | Set and array operations | Compute unions, intersections, differences | [Ric Operators](ric-operators.md) — `union`, `intersect`, `diff`, `symdiff`, `equalsets`, `slice` |
 | Layout analysis | Detect overlapping visuals on a page | [Ric Operators](ric-operators.md) — `rectoverlap` |
@@ -66,6 +66,6 @@ Other Fab Inspector operators may hit service throttling sooner under parallel f
 
 - **[JsonLogic Operators](https://jsonlogic.com/operations.html)**  —  See https://jsonlogic.com/operations.html
 
-- **[Ric Operators](ric-operators.md)** — `part`, `partinfo`, `path`, `query`, `drillvar`, `let`, `coalesce`, `tostring`, `torecord`, `typeof`, `keys`, `values`, `distinct`, `count`, `strcontains`, `strsplit`, `strjoin`, `regexextract`, `slice`, `union`, `intersect`, `diff`, `symdiff`, `equalsets`, `rectoverlap`, `now`, `datediff`, `hasprop`, `isnullorempty`, `filesize`, `filetextsearchcount`, `fromyamlfile`
+- **[Ric Operators](ric-operators.md)** — `part`, `partinfo`, `path`, `query`, `drillvar`, `let`, `coalesce`, `tostring`, `fromyaml`, `torecord`, `typeof`, `keys`, `values`, `distinct`, `count`, `strcontains`, `strsplit`, `strjoin`, `regexextract`, `slice`, `union`, `intersect`, `diff`, `symdiff`, `equalsets`, `rectoverlap`, `now`, `datediff`, `hasprop`, `isnullorempty`, `filesize`, `filetextsearchcount`, `fromyamlfile`
 
 - **[Fab Inspector Operators](fabinspector-operators.md)** — `apiget`, `dfsget`, `daxquery`, `sqlquery`, `scannerapi`

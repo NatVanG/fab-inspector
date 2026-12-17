@@ -4,8 +4,6 @@ using Ric.Core.Part;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using Yaml2JsonNode;
-using YamlDotNet.RepresentationModel;
 
 namespace Ric.Operators;
 
@@ -43,38 +41,14 @@ namespace Ric.Operators;
             if (partInfo == null || !partInfo.Exists || partInfo.PartFileSystemType != PartFileSystemTypeEnum.File) { throw new JsonLogicException($"FromYamlFileRule - file not found. Try using in conjunction with partinfo rule, instead of the part rule."); }
 
 
-            // Load the YAML file into the YamlStream
-            var stream = new YamlStream();
             try
             {
                 var yamlContent = partInfo.FileSystem.ReadAllText(partInfo.FileSystemPath);
-                using var yamlReader = new StringReader(yamlContent);
-                stream.Load(yamlReader);
+                return YamlUtils.ParseYaml(yamlContent);
             }
             catch (YamlDotNet.Core.YamlException ex)
             {
                 throw new JsonLogicException($"FromYamlFileRule - error loading YAML file: {ex.Message}");
-            }
-
-            //iterate through the stream.Documents and append each document's JsonNode to a JsonArray
-
-            if (stream.Documents.Count == 0)
-            {
-                return null;
-            }
-            if (stream.Documents.Count == 1)
-            {
-                return stream.Documents[0].ToJsonNode();
-            }
-            else
-            {
-                var jsonArray = new JsonArray();
-                foreach (var document in stream.Documents)
-                {
-                    var jsonNode = document.ToJsonNode();
-                    jsonArray.Add(jsonNode);
-                }
-                return jsonArray;
             }
         }
     }

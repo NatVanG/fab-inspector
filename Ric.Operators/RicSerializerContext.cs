@@ -23,6 +23,7 @@ namespace Ric.Operators;
 [JsonSerializable(typeof(ToString))]
 [JsonSerializable(typeof(FileSizeRule))]
 [JsonSerializable(typeof(FromYamlFileRule))]
+[JsonSerializable(typeof(FromYamlRule))]
 [JsonSerializable(typeof(KeysRule))]
 [JsonSerializable(typeof(ValuesRule))]
 [JsonSerializable(typeof(DistinctRule))]

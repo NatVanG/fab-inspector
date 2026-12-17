@@ -53,6 +53,7 @@ namespace FabInspector.WinForm
                 new ToRecordOperator(),
                 new ToStringOperator(),
                 new FromYamlFileOperator(),
+                new FromYamlOperator(),
                 new KeysOperator(),
                 new ValuesOperator(),
                 new DistinctOperator(),
