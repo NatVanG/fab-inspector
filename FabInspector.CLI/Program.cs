@@ -22,10 +22,10 @@ internal partial class Program
             return;
         }
 
-        // Check for help flag before processing anything else
-        if (args.Length > 0 && (args[0].Equals("-help", StringComparison.OrdinalIgnoreCase) || 
-            args[0].Equals("--help", StringComparison.OrdinalIgnoreCase) ||
-            args[0].Equals("/?", StringComparison.OrdinalIgnoreCase)))
+        if (args.Any(arg => arg.Equals("-help", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("--help", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("-h", StringComparison.OrdinalIgnoreCase) ||
+            arg.Equals("/?", StringComparison.OrdinalIgnoreCase)))
         {
             ArgsUtils.DisplayHelp();
             return;
