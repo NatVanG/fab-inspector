@@ -1,10 +1,57 @@
 using FabInspector.ClientLibrary.Utils;
+using System.Diagnostics;
 
 #pragma warning disable CS8602 
 namespace FabInspector.Tests
 {
     public class CLIArgsUtilsTest
     {
+        [TestCase("-version")]
+        [TestCase("-VERSION")]
+        public async Task VersionOption_PrintsOnlyCliVersionAndExitsSuccessfully(string option)
+        {
+            var cliAssembly = typeof(FabInspectorTools).Assembly;
+            var testAssemblyPath = typeof(CLIArgsUtilsTest).Assembly.Location;
+            var startInfo = new ProcessStartInfo("dotnet")
+            {
+                UseShellExecute = false,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            startInfo.ArgumentList.Add("exec");
+            startInfo.ArgumentList.Add("--runtimeconfig");
+            startInfo.ArgumentList.Add(Path.ChangeExtension(testAssemblyPath, ".runtimeconfig.json"));
+            startInfo.ArgumentList.Add("--depsfile");
+            startInfo.ArgumentList.Add(Path.ChangeExtension(testAssemblyPath, ".deps.json"));
+            startInfo.ArgumentList.Add(cliAssembly.Location);
+            startInfo.ArgumentList.Add(option);
+
+            using var process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException("Could not start the CLI.");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            try
+            {
+                process.StandardInput.Close();
+                var output = process.StandardOutput.ReadToEndAsync();
+                var error = process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync(timeout.Token);
+
+                Assert.That(process.ExitCode, Is.Zero, await error);
+                Assert.That(await error, Is.Empty);
+                Assert.That(await output, Is.EqualTo($"v{cliAssembly.GetName().Version!.ToString(3)}{Environment.NewLine}"));
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync();
+                }
+            }
+        }
+
         [Test]
         [NonParallelizable]
         public void SecretEnvironmentInputs_AllowExplicitArgumentOverride()

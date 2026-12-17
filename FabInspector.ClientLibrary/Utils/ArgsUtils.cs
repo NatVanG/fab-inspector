@@ -14,7 +14,12 @@ FabInspector CLI - Power BI / Fabric Inspector Command Line Tool
 USAGE:
   fab-inspector -fabricitem <path> -rules <path> [options]
   fab-inspector -fabricitem <path> -rulescatalog <path> [options]
+  fab-inspector -version
   fab-inspector serve
+
+VERSION:
+  -version                        Display only the CLI version (e.g. v4.2.0) and exit.
+                                  Use on its own; no inspection parameters are required.
 
 MCP SERVER MODE:
   serve                           Start as an MCP (Model Context Protocol) server over stdio.

@@ -119,6 +119,10 @@ Not currently supported.
 ```-help``` (or ```--help``` or ```/?```)  
 Displays all CLI options and short descriptions.
 
+```-version```
+
+Use on its own to print only the current CLI version, prefixed with `v` (for example, `v4.2.0`), and exit successfully. No inspection or authentication parameters are required.
+
 ---
 
 ## Public rules URL policy
