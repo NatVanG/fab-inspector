@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.1] - Unreleased
+
+### Changed
+- Updated Azure SDK dependencies: `Azure.Core` to 1.65.1 and `Azure.Storage.Files.DataLake` to 12.28.1.
+- Updated `Microsoft.Extensions.Hosting` and `Microsoft.Extensions.DependencyInjection.Abstractions` to 10.0.16, and `ModelContextProtocol` to 1.4.2.
+- Updated `JsonLogic` to 6.2.0, `JsonPatch.Net` to 5.1.1, `JsonPath.Net` to 3.2.1, and `Yaml2JsonNode` to 3.1.0.
+- Updated Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, and Avalonia.Fonts.Inter to 12.2.2; Avalonia.Controls.WebView to 12.1.2; and AvaloniaUI.DiagnosticsSupport to 2.2.3.
+- Updated SkiaSharp and SkiaSharp.NativeAssets.Linux.NoDependencies to 3.119.4, and System.Drawing.Common and System.Configuration.ConfigurationManager to 10.0.16.
+- Updated test dependencies: Microsoft.NET.Test.Sdk to 18.13.0, NUnit to 4.6.1, NUnit3TestAdapter to 6.4.0, NUnit.Analyzers to 4.16.0, and coverlet.collector to 10.1.1.
+
+### Security
+- Updated `YamlDotNet` to 18.1.2 to address [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h), a stack-exhaustion vulnerability when processing malicious YAML.
+
 ## [4.3.0] - 2026-12-17
 
 ### Added

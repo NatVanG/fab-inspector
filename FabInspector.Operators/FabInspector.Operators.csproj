@@ -11,7 +11,7 @@
 
   <ItemGroup>
     <Using Include="FabInspector.Fabric" />
-    <PackageReference Include="JsonLogic" Version="6.0.2" />
+    <PackageReference Include="JsonLogic" Version="6.2.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
   </ItemGroup>
 
