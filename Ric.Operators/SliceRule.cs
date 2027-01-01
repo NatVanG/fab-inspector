@@ -40,17 +40,13 @@ public class SliceRule : Json.Logic.Rule
 
         var length = arr.Count;
 
-        int start = ResolveInt(startNode, "start");
-        if (start < 0) start = Math.Max(length + start, 0);
-        if (start > length) start = length;
+        int start = ResolveIndex(startNode, "start", length);
 
         int end;
         if (End is not null)
         {
             var endNode = End.Apply(data, contextData);
-            end = ResolveInt(endNode, "end");
-            if (end < 0) end = Math.Max(length + end, 0);
-            if (end > length) end = length;
+            end = ResolveIndex(endNode, "end", length);
         }
         else
         {
@@ -66,16 +62,27 @@ public class SliceRule : Json.Logic.Rule
         return result;
     }
 
-    private static int ResolveInt(JsonNode? node, string paramName)
+    /// <summary>
+    /// Resolves an index to a position between 0 and <paramref name="length"/>. The index is clamped
+    /// before it is narrowed to <c>int</c>, so an index outside the Int32 range doesn't wrap around.
+    /// </summary>
+    private static int ResolveIndex(JsonNode? node, string paramName, int length)
     {
         if (node is JsonValue val)
         {
-            if (val.TryGetValue(out int i)) return i;
-            if (val.TryGetValue(out long l)) return (int)l;
-            if (val.TryGetValue(out double d)) return (int)d;
-            if (val.TryGetValue(out string? s) && int.TryParse(s, out int parsed)) return parsed;
+            if (val.TryGetValue(out int i)) return ClampIndex(i, length);
+            if (val.TryGetValue(out long l)) return ClampIndex(l, length);
+            if (val.TryGetValue(out double d)) return ClampIndex(d, length);
+            if (val.TryGetValue(out string? s) && int.TryParse(s, out int parsed)) return ClampIndex(parsed, length);
         }
         throw new JsonLogicException($"The slice rule requires a numeric {paramName} parameter.");
+    }
+
+    private static int ClampIndex(double index, int length)
+    {
+        index = Math.Truncate(index);
+        if (index < 0) index += length;
+        return (int)Math.Clamp(index, 0, length);
     }
 }
 
