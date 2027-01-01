@@ -716,6 +716,24 @@ namespace FabInspector.Tests
             JsonAssert.AreEquivalent(JsonNode.Parse(@"[""c"",""d"",""e""]"), result);
         }
 
+        [TestCase("4294967296", "[]")]
+        [TestCase("-4294967295", "[1,2,3]")]
+        [TestCase("0, 4294967296", "[1,2,3]")]
+        [TestCase("0, -4294967295", "[]")]
+        [TestCase("1e300", "[]")]
+        [TestCase("-1e300", "[1,2,3]")]
+        [TestCase("-1.5", "[3]")]
+        public void Slice_IndexBeyondInt32OrFractional_MatchesJavaScript(string indices, string expected)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                $$"""{"slice": [[1,2,3], {{indices}}]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+
+            JsonAssert.AreEquivalent(JsonNode.Parse(expected), result);
+        }
+
         #endregion
 
         #region Now
