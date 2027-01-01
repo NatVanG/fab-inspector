@@ -849,6 +849,42 @@ namespace FabInspector.Tests
             Assert.That(result?.GetValue<int>(), Is.EqualTo(30));
         }
 
+        [TestCase("1970-01-01T00:00:00Z", "2040-01-01T00:00:00Z", 2208988800L)]
+        [TestCase("2040-01-01T00:00:00Z", "1970-01-01T00:00:00Z", -2208988800L)]
+        [TestCase("0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z", 315537897599L)]
+        public void DateDiff_IntervalBeyondInt32_KeepsValue(string date1, string date2, long expected)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                $$"""{"datediff": ["{{date1}}", "{{date2}}", "seconds"]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+            Assert.That(result?.GetValue<long>(), Is.EqualTo(expected));
+        }
+
+        [TestCase("2038-01-19T03:14:07Z", int.MaxValue)]
+        [TestCase("1901-12-13T20:45:52Z", int.MinValue)]
+        public void DateDiff_Int32Limits_StayInt(string date2, int expected)
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                $$"""{"datediff": ["1970-01-01T00:00:00Z", "{{date2}}", "seconds"]}""",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+            Assert.That(result?.GetValue<int>(), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void DateDiff_IntervalBeyondInt32_ComparesCorrectly()
+        {
+            var rule = JsonSerializer.Deserialize<Rule>(
+                @"{"">"": [{""datediff"": [""1970-01-01T00:00:00Z"", ""2040-01-01T00:00:00Z"", ""seconds""]}, 2200000000]}",
+                _serializerOptions);
+
+            var result = rule!.Apply(null);
+            Assert.That(result?.GetValue<bool>(), Is.True);
+        }
+
         [Test]
         public void DateDiff_WithNow_ComputesRelativeDifference()
         {
