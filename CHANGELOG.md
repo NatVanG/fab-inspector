@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated SkiaSharp and SkiaSharp.NativeAssets.Linux.NoDependencies to 3.119.4, and System.Drawing.Common and System.Configuration.ConfigurationManager to 10.0.16.
 - Updated test dependencies: Microsoft.NET.Test.Sdk to 18.13.0, NUnit to 4.6.1, NUnit3TestAdapter to 6.4.0, NUnit.Analyzers to 4.16.0, and coverlet.collector to 10.1.1.
 
+### Fixed
+- `datediff` no longer returns a wrong result when a whole-number interval doesn't fit in a 32-bit integer, for example 70 years in seconds ([#60](https://github.com/NatVanG/fab-inspector/issues/60)).
+
 ### Security
 - Updated `YamlDotNet` to 18.1.2 to address [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h), a stack-exhaustion vulnerability when processing malicious YAML.
 

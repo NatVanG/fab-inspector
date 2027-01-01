@@ -66,7 +66,14 @@ public class DateDiffRule : Json.Logic.Rule
 
         // Return as integer if it's a whole number, otherwise as double
         if (result == Math.Floor(result))
-            return (int)result;
+        {
+            // Long intervals, such as 70 years in seconds, don't fit in an Int32.
+            // A long holds any interval between two dates, even in seconds.
+            if (result is >= int.MinValue and <= int.MaxValue)
+                return (int)result;
+
+            return (long)result;
+        }
 
         return Math.Round(result, 6);
     }
